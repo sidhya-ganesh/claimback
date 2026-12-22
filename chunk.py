@@ -1,5 +1,18 @@
 import re
 
+def clean_text(text):
+    kept = []
+    for line in text.split("\n"):
+        s = line.strip()
+        if s.startswith("Domestic Mail Manual"):
+            continue #header line 1
+        if re.fullmatch(r'[\d.]+', s):
+            continue #"609" or "609.1.2.3" type
+        if s.startswith("Filing Indemnity Claims for Loss or Damage:"):
+            continue # header line 4
+        kept.append(line)
+    return "\n".join(kept)
+
 def split_long_paragraph(p, max_chars):
     # if p fits, return [p]
     if len(p) <= max_chars:
@@ -30,12 +43,13 @@ def split_long_paragraph(p, max_chars):
     return pieces
 
 def chunk_text(text, max_chars=500, overlap=100):
-    #split the text into paragraphs (blank lines are "\n\n")
-    paragraphs = [p.strip() for p in text.split("\n\n") if p.strip()]
+    #split at section headings (lines that start with a number and a period)
+    sections = re.split(r'\n(?=\d+\.\d+(?:\.\d+)? [A-Z])', text)
+
     #break any too-long paragraphs into smaller pieces
     pieces = []
-    for p in paragraphs:
-        pieces.extend(split_long_paragraph(p, max_chars))
+    for s in sections:
+        pieces.extend(split_long_paragraph(s, max_chars))
     
     # go through the paragraphs, adding each one to a current chunk
     chunks = []
@@ -49,6 +63,7 @@ def chunk_text(text, max_chars=500, overlap=100):
             else:
                 # Save the current chunk and start a new one with overlap
                 overlap_text = current_chunk[-overlap:]
+                overlap_text = overlap_text[overlap_text.find(" ") + 1:]
                 chunks.append(overlap_text + "\n\n" + p) # start a new chunk with the last `overlap` characters of the old one
 
     # 5. return the list of chunks
@@ -64,6 +79,7 @@ if __name__ == "__main__":
     with open("data/ups_claims.txt") as f:
         text = f.read()
         print("characters in file", len(text))
+    text = clean_text(text)
     chunks = chunk_text(text)
     print(len(chunks), "chunks")
     print("longest chunk:", max(len(c) for c in chunks))
