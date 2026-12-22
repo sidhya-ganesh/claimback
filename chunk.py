@@ -63,7 +63,7 @@ def chunk_text(text, max_chars=500, overlap=100):
             else:
                 # Save the current chunk and start a new one with overlap
                 overlap_text = current_chunk[-overlap:]
-                overlap_text = overlap_text[overlap_text.find(" ") + 1:]
+                overlap_text = overlap_text[overlap_text.find(" ") + 1];
                 chunks.append(overlap_text + "\n\n" + p) # start a new chunk with the last `overlap` characters of the old one
 
     # 5. return the list of chunks
