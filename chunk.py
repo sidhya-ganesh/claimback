@@ -19,7 +19,7 @@ def split_long_paragraph(p, max_chars):
         return [p]
 
     # Split at sentence-ending punctuation while preserving the punctuation.
-    sentences = [s.strip() for s in re.split(r'(?<=[.!?])\s+', p) if s.strip()]
+    sentences = [s.strip() for s in re.split(r'(?<=[.!?])(?<!\b[a-z]\.)\s+', p) if s.strip()]
     pieces = []
     current_piece = ""
 
@@ -54,20 +54,39 @@ def chunk_text(text, max_chars=500, overlap=100):
     # go through the paragraphs, adding each one to a current chunk
     chunks = []
     for p in pieces:
-        if not chunks: # if there are no chunks yet, start the first one
-            chunks.append(p) 
-        else: # if there are already chunks, check if adding the next paragraph would go over max_chars
-            current_chunk = chunks[-1] # get the last chunk
-            if len(current_chunk) + len(p) + 2 <= max_chars:  # +2 for the two newlines
-                chunks[-1] += "\n\n" + p # add the paragraph to the current chunk
-            else:
-                # Save the current chunk and start a new one with overlap
-                overlap_text = current_chunk[-overlap:]
-                overlap_text = overlap_text[overlap_text.find(" ") + 1];
-                chunks.append(overlap_text + "\n\n" + p) # start a new chunk with the last `overlap` characters of the old one
+        if not chunks:
+            chunks.append(p)
+            continue
 
-    # 5. return the list of chunks
+        current_chunk = chunks[-1]
+        starts_section = re.match(r'\d+\.\d+(?:\.\d+)? [A-Z]', p)
+        current_is_just_heading = (
+            re.match(r'\d+\.\d+(?:\.\d+)? [A-Z]', current_chunk)
+            and "\n" not in current_chunk.strip()
+        )
+        fits = len(current_chunk) + len(p) + 2 <= max_chars
+
+        if fits and (not starts_section or current_is_just_heading):
+            chunks[-1] += "\n\n" + p          # add to current chunk
+        elif starts_section:
+            chunks.append(p)                  # new section: start fresh, no overlap
+        else:
+            overlap_text = current_chunk[-overlap:]
+            overlap_text = overlap_text[overlap_text.find(" ") + 1:]
+            chunks.append(overlap_text + "\n\n" + p)   # same section, too long: overlap
+
+    # return the list of chunks
     return chunks
+
+#below function is to ensure that the chunk has some body text and is not just a heading or a number
+def has_body(chunk):
+    for line in chunk.split("\n"):
+        line = line.strip()
+        if len(line) > 40 and not re.match(r'\d+(\.\d+)* [A-Z]', line):
+            return True
+    return False
+
+chunks = [c for c in chunks if has_body(c)]   # last line before return
 
 if __name__ == "__main__":
     # test 1: numbers stay whole

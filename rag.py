@@ -2,7 +2,9 @@ import chromadb
 from chunk import chunk_text, clean_text
 
 client = chromadb.PersistentClient(path="chroma_db")
-collection = client.get_or_create_collection("usps_rules")
+# client.delete_collection("usps_rules") ran just once
+collection = client.get_or_create_collection(
+    "usps_rules", metadata={"hnsw:space": "cosine"})
 
 def build_index(chunks):
     existing = collection.get()["ids"]
@@ -14,7 +16,7 @@ def build_index(chunks):
     # add them with collection.upsert(ids=..., documents=...)
     collection.upsert(ids=ids, documents=chunks)
 
-def retrieve(query, n_results=5):
+def retrieve(query, n_results=3):
     # use collection.query(query_texts=[query], n_results=n_results,
     #                      include=["documents", "distances"])
     results = collection.query(query_texts=[query], n_results=n_results,
