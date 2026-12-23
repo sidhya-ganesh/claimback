@@ -74,7 +74,7 @@ def chunk_text(text, max_chars=500, overlap=100):
             overlap_text = current_chunk[-overlap:]
             overlap_text = overlap_text[overlap_text.find(" ") + 1:]
             chunks.append(overlap_text + "\n\n" + p)   # same section, too long: overlap
-
+    chunks = [c for c in chunks if has_body(c)]   # last line before return
     # return the list of chunks
     return chunks
 
@@ -85,8 +85,6 @@ def has_body(chunk):
         if len(line) > 40 and not re.match(r'\d+(\.\d+)* [A-Z]', line):
             return True
     return False
-
-chunks = [c for c in chunks if has_body(c)]   # last line before return
 
 if __name__ == "__main__":
     # test 1: numbers stay whole

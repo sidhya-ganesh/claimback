@@ -1,5 +1,30 @@
 import chromadb
 from chunk import chunk_text, clean_text
+import os
+from dotenv import load_dotenv
+from groq import Groq 
+MODEL = "openai/gpt-oss-120b"
+
+load_dotenv()
+llm = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+SYSTEM_PROMPT = """You answer questions about USPS claim rules.
+Answer ONLY from the rules provided below. Do not use outside knowledge.
+After each fact, cite its section number in brackets, like [1.4].
+If the answer is not in the rules, say exactly:
+"I couldn't find that in the USPS claim rules I have."""
+
+def answer(question):
+    results = retrieve(question)
+    # build `context`: join the chunk texts, separated by "\n---\n"
+    context = "\n---\n".join(r["text"] for r in results)
+    # call the model:
+    response = llm.chat.completions.create(
+           model=MODEL,
+           messages=[{"role": "system", "content": SYSTEM_PROMPT},
+                     {"role": "user", "content": f"Rules:\n{context}\n\nQuestion: {question}"}])
+    # return the reply text (hint: .choices[0].message.content)
+    return response.choices[0].message.content
 
 client = chromadb.PersistentClient(path="chroma_db")
 # client.delete_collection("usps_rules") ran just once
@@ -32,7 +57,9 @@ if __name__ == "__main__":
 
     for q in ["How long do I have to file a damage claim?",
               "What proof of value do I need?",
-              "Can I appeal a denied claim?"]:
+              "Can I appeal a denied claim?",
+              "Does FedEx refund late packages?"]:
         print("\nQ:", q)
+        print("A:", answer(q))
         for r in retrieve(q):
             print(f"  {r['distance']:.3f}  {r['text'][:200]!r}")
