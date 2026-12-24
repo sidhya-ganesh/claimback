@@ -17,15 +17,20 @@ If the answer is not in the rules, say exactly: {FALLBACK}"""
 
 def answer(question):
     results = retrieve(question)
-    # build `context`: join the chunk texts, separated by "\n---\n"
     context = "\n---\n".join(r["text"] for r in results)
-    # call the model:
+
     response = llm.chat.completions.create(
-           model=MODEL,
-           messages=[{"role": "system", "content": SYSTEM_PROMPT},
-                     {"role": "user", "content": f"Rules:\n{context}\n\nQuestion: {question}"}])
-    # return the reply text (hint: .choices[0].message.content)
-    return response.choices[0].message.content
+        model=MODEL,
+        messages=[
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user", "content": f"Rules:\n{context}\n\nQuestion: {question}"},
+        ],
+        temperature=0,  # deterministic output so eval scores only change when the code does
+    )
+
+    reply = response.choices[0].message.content
+    # the model sometimes cites with 【】 despite the prompt; normalize to []
+    return reply.replace("【", "[").replace("】", "]")
 
 client = chromadb.PersistentClient(path="chroma_db")
 # client.delete_collection("usps_rules") ran just once
