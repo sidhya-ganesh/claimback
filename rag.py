@@ -4,16 +4,16 @@ import os
 from dotenv import load_dotenv
 from groq import Groq 
 MODEL = "openai/gpt-oss-120b"
+FALLBACK = "I couldn't find that in the USPS claim rules I have."
 
 load_dotenv()
 llm = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
-SYSTEM_PROMPT = """You answer questions about USPS claim rules.
+SYSTEM_PROMPT = f"""You answer questions about USPS claim rules.
 Answer ONLY from the rules provided below. Do not use outside knowledge.
 After each fact, cite its section number in brackets, like [1.4].
 Always use [ ] square brackets, never any other bracket style!
-If the answer is not in the rules, say exactly:
-"I couldn't find that in the USPS claim rules I have."""
+If the answer is not in the rules, say exactly: {FALLBACK}"""
 
 def answer(question):
     results = retrieve(question)
