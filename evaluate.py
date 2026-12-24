@@ -17,12 +17,16 @@ for e in EVAL:
     reply = answer(e["q"])
 
     if e["section"]:
-        r_ok = any(has_section(r["text"], e["section"]) for r in retrieve(e["q"]))
-        a_ok = f"[{e['section']}" in reply
+        secs = e["section"] if isinstance(e["section"], list) else [e["section"]]
+        results = retrieve(e["q"])
+        r_ok = any(has_section(r["text"], s) for r in results for s in secs)
+        must = e.get("must_include", [])
+        a_ok = (any(f"[{s}" in reply for s in secs)
+                and all(w.lower() in reply.lower() for w in must))
         if r_ok:
             retrieval_hits += 1
     else:
-        r_ok = None            # no section to find
+        r_ok = None
         a_ok = reply.strip() == FALLBACK
 
     if a_ok:

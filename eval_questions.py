@@ -1,8 +1,11 @@
 EVAL = [
     # direct: the answer is clearly in one section
-    {"q": "How long do I have to file a damage claim?", "section": "1.4"},
-    {"q": "What proof of value do I need?", "section": "3.2"},
-    {"q": "Can I appeal a denied claim?", "section": "6.2"},
+    {"q": "How long do I have to file a damage claim?", "section": "1.4",
+         "must_include": ["60"]},
+    {"q": "What proof of value do I need?", "section": "3.2",
+     "must_include": ["credit card", "repair"]},
+    {"q": "Can I appeal a denied claim?", "section": "6.2",
+     "must_include": ["30"]},
     {"q": "Who can file a claim for a lost package?", "section": "1.3"},
     {"q": "Can I file a claim online?", "section": "1.5"},
     {"q": "Do I need to keep the damaged box?", "section": "2.0"},
@@ -15,8 +18,7 @@ EVAL = [
     {"q": "My box arrived crushed, how long do I have?", "section": "1.4"},
     {"q": "I received a damaged item, what is the deadline for filing a claim?", "section": "1.4"},
     {"q": "What documentation do I need to prove the value of my lost package?", "section": "3.2"},
-    {"q": "I was denied a claim, can I request a review?", "section": "6.2"},
-
+    {"q": "I was denied a claim, can I request a review?", "section": ["6.2", "6.3"]},
     # not covered: should get the "I couldn't find that" reply
     {"q": "Does USPS offer insurance for international shipments?", "section": None},
     {"q": "What is the maximum weight for a USPS package?", "section": None},

@@ -3,7 +3,7 @@ from chunk import chunk_text, clean_text
 import os
 from dotenv import load_dotenv
 from groq import Groq 
-MODEL = "openai/gpt-oss-120b"
+MODEL = "openai/gpt-oss-20b"
 FALLBACK = "I couldn't find that in the USPS claim rules I have."
 
 load_dotenv()
