@@ -51,15 +51,19 @@ def chunk_text(text, max_chars=500, overlap=100):
     for s in sections:
         pieces.extend(split_long_paragraph(s, max_chars))
     
-    # go through the paragraphs, adding each one to a current chunk
+        # pack pieces into chunks: one section per chunk, continuations keep their heading
     chunks = []
+    current_heading = ""
     for p in pieces:
+        starts_section = re.match(r'\d+\.\d+(?:\.\d+)? [A-Z]', p)
+        if starts_section:
+            current_heading = p.split("\n")[0]   # e.g. "4.3 Nonpayable Claims"
+
         if not chunks:
             chunks.append(p)
             continue
 
         current_chunk = chunks[-1]
-        starts_section = re.match(r'\d+\.\d+(?:\.\d+)? [A-Z]', p)
         current_is_just_heading = (
             re.match(r'\d+\.\d+(?:\.\d+)? [A-Z]', current_chunk)
             and "\n" not in current_chunk.strip()
@@ -67,15 +71,16 @@ def chunk_text(text, max_chars=500, overlap=100):
         fits = len(current_chunk) + len(p) + 2 <= max_chars
 
         if fits and (not starts_section or current_is_just_heading):
-            chunks[-1] += "\n\n" + p          # add to current chunk
+            chunks[-1] += "\n\n" + p                      # add to current chunk
         elif starts_section:
-            chunks.append(p)                  # new section: start fresh, no overlap
+            chunks.append(p)                              # new section: start fresh
         else:
             overlap_text = current_chunk[-overlap:]
             overlap_text = overlap_text[overlap_text.find(" ") + 1:]
-            chunks.append(overlap_text + "\n\n" + p)   # same section, too long: overlap
-    chunks = [c for c in chunks if has_body(c)]   # last line before return
-    # return the list of chunks
+            chunks.append(f"{current_heading} (continued)\n"
+                          + overlap_text + "\n\n" + p)    # same section, too long
+
+    chunks = [c for c in chunks if has_body(c)]   # drop heading-only chunks
     return chunks
 
 #below function is to ensure that the chunk has some body text and is not just a heading or a number
