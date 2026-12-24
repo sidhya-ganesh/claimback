@@ -11,6 +11,7 @@ llm = Groq(api_key=os.getenv("GROQ_API_KEY"))
 SYSTEM_PROMPT = """You answer questions about USPS claim rules.
 Answer ONLY from the rules provided below. Do not use outside knowledge.
 After each fact, cite its section number in brackets, like [1.4].
+Always use [ ] square brackets, never any other bracket style!
 If the answer is not in the rules, say exactly:
 "I couldn't find that in the USPS claim rules I have."""
 
@@ -63,3 +64,7 @@ if __name__ == "__main__":
         print("A:", answer(q))
         for r in retrieve(q):
             print(f"  {r['distance']:.3f}  {r['text'][:200]!r}")
+
+    for i, c in enumerate(chunks):
+        if "3.2 Proof of Value" in c or "credit card statement" in c:
+            print(i, "-----\n", c)
