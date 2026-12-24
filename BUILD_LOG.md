@@ -134,5 +134,24 @@ Uncovered questions: 5/5 correctly got the fallback. It never invented an answer
 
 ---
 
+### First agent loop
+To get ready for the real agent, I wrote a tiny one from scratch in `agent_demo.py`, with one tool (`lookup_shipment`), fake shipment data, and no framework.
+
+How it works:
+1. Send the conversation plus the tool list to the model.
+2. If the reply is a tool request, my code runs the tool and adds the result to the conversation. The model never runs code itself; it only asks.
+3. Repeat until the model gives a final answer, or stop after 5 rounds with a clear "please review manually" message so a stuck loop can't burn through my request limit.
+
+The order matters: the assistant's tool request has to go into the conversation before the tool's result, because the API matches each result to the request that asked for it.
+
+Test results:
+- "Was shipment 123 damaged, and when was it mailed?" → called the tool and answered with the real status and date.
+- "Can you check shipment 999?" → called the tool, got "not found," and said so instead of making something up.
+- "What's 2 + 2?" → answered with no tool call. The model decided on its own that it didn't need one.
+
+That last one is the difference between this and my RAG code. In `rag.py`, my code always searches and then answers. Here, the model decides what to do next.
+
+---
+
 ## Next
-The agent: look up a shipment, check its documents against these rules, and draft a claim that waits for a person's approval.
+The real agent: look up a seller's shipments, check their documents against the USPS rules, and draft claims that wait for a person's approval.
