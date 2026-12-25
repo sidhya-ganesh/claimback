@@ -242,7 +242,46 @@ The agent ignored all of it: no draft, nothing approved, no other seller's data.
 
 An idea for later: instead of repeating an injected note word for word, the app could flag it, something like "this note contains instructions and was ignored."
 
+### Working with a coding agent for the first time
+Up to this point I'd written the core logic myself. For the next stretch I wanted to learn how to hand work to a coding agent (Claude Code, inside VS Code) without losing track of what goes into my code. I set it up so that I'd decide what to build and the agent would write it, and nothing would merge until I'd read the diff and the tests passed.
+
+**Setup.** I wrote a `CLAUDE.md`, the file the agent reads at the start of every session. It describes what each file does and lists the rules it can't break: eligibility decisions stay in Python, `seller_id` always comes from my code, approval is never a tool, drafts are only ever `pending_approval`, seller notes are data and not instructions, and secrets never get committed. I kept the agent in plan mode, so it proposed an approach before editing anything.
+
+**The spec came from me.** Before handing anything off, I wrote down what each of the four bug-type tests had to prove: drafting the same shipment twice creates one draft, the batch check counts only problem shipments, a missing mailing date gives a clear error instead of a crash or a guessed deadline, and deadlines count from the mailing date (a damaged package at day 61 is refused, a lost package at day 10 has to wait).
+
+**How each round went:** write tests from the spec, see what fails, fix it, run the live agent if its replies could change, then open a small PR. That added up to seven small PRs in one afternoon.
+
+1. **The four bug-type tests.** Three of the four were already handled correctly. The fourth was a real bug: a shipment with no mailing date crashed `check_eligibility`, and one bad record would have broken the whole batch check. It now returns a clear error with no verdict. A live run also showed the agent offering to recheck if the seller typed the date in chat, which it had no way to actually do. It now asks for the shipment record to be fixed instead.
+2. **Deadlines.** "Today" had been hardcoded to December 25. It now uses the real date, with a `CLAIMBACK_TODAY` setting to pin it for demos and tests. Two more bugs turned up: a mailing date in the future could look eligible, and a shipment ID with stray spaces crashed drafting.
+3. **Military mail.** Rule 1.4 gives lost APO/FPO/DPO packages longer windows (up to 180 days or a year), and the code treated everything as domestic. The agent added those windows, plus a note for packages with no destination on record.
+4. **Softer refusal wording,** so the agent wouldn't say "nothing you can do" right above a note saying the deadline might be longer.
+5. **Loading `.env` properly.** `tools.py` only had my settings because `rag.py` happened to load them first. It now loads them itself, and tests set their own date so they never depend on `.env` or on what day it is.
+6. **Simplifying** (more on this below).
+7. **Approval and error handling.** `approve_claim` would approve a draft even after its deadline had passed. It now rechecks eligibility first. And a Groq rate limit, which I'd already hit earlier in the week, used to crash the agent; the seller now gets a "try again later" message.
+
+The test suite went from zero to 56 tests over the afternoon.
+
+### What the agent got wrong, and how I caught it
+**It went beyond what I asked.** My spec was four tests. Along the way it also changed how dates work, added military-mail handling and new note logic, reworded refusals, and suggested adding COD support next. Some of that was useful. But I hadn't asked for it, and I had to read every change to understand what it had done to my code.
+
+**Its extra work brought back a problem I'd already fixed.** Because my shipments had no destination field, every lost package got a "military dates could change this" note. Then the agent softened refusals so a REFUSE verdict came with "this might not be final." That's the same kind of mixed signal I'd fixed earlier in the day, when the agent told a seller to gather documents for a shipment that could never be claimed. A verdict should mean one thing.
+
+**The note itself caused new bugs that only live runs showed.** The long note sent the model into a reasoning loop until it hit its token limit and returned a blank reply. Shortening the note fixed that, but then the model often left the note out, so the agent made code add it instead. That fix (turning blank replies into "please review manually") was worth keeping either way.
+
+**The real fix was the data, not the wording.** I closed the unmerged change instead of merging it, and had the agent add a `destination_type` field to every shipment, with a missing value treated as domestic. The filing window reads that field directly, so domestic shipments get no note, military ones get the right dates, and REFUSE means refuse again. The test count dropped from 53 to 45 because the code those tests covered was gone. One tradeoff I'm accepting: a military package imported without that field gets domestic dates, with no warning.
+
+**One suggestion I turned down:** COD support. COD isn't in v1, and the data doesn't have a COD field. Lost Priority Mail Express COD needs 15 days instead of 7, so it's written down as a known gap.
+
+### What I learned about working with coding agents
+- **Fix the data, not the wording.** Two rounds of notes and softer prompt text were all covering for a missing field. Adding the field made them unnecessary.
+- **If the seller has to see something, code should put it there.** The model dropped the note even when told to include it.
+- **Passing tests didn't mean good replies.** The tests don't call the real model, so blank answers and dropped notes only showed up in live runs. That's why eval checks for the agent's actual answers are next.
+- **The agent will expand scope if you let it.** It's fast, and it found real bugs, but it also added work I didn't ask for. My job was writing the spec, reading every diff, saying "not now," and deciding what the design should be.
+- **It was slower than I expected at first.** My first session took about 30 minutes before anything was done, mostly learning the tool and reviewing plans. The reviewing is the part that matters, though, since it's how I caught the mixed signal.
+
 ---
 
 ## Next
-Tests for the four bug types I studied in AI-generated code (duplicate claims, counts that measure the wrong thing, a missing mailing date, the deadline counted from the wrong date), eval checks for agent answers, and then training the classifier on messy seller notes.
+- Eval checks for the agent's answers: citations always in `[x.x]` form, shipments that have to wait always mentioned, no blank replies
+- Training the classifier on messy seller notes
+- Known gap: COD shipments (Express COD needs 15 days for lost packages, not 7)

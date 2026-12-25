@@ -5,7 +5,7 @@ against the claim rules, and drafts claims for the seller to approve.
 See PRODUCT.md for users, guardrails, and metrics.
 
 ## Files
-- chunking.py: cleans the USPS rules text and splits it into chunks
+- chunk.py: cleans the USPS rules text and splits it into chunks
 - rag.py: embeds chunks in ChromaDB, retrieve(), answer()
 - tools.py: shipment lookups, eligibility checks, draft_claim, approve_claim
 - agent.py: tool-calling agent loop, tool definitions, audit log
