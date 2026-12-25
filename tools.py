@@ -43,7 +43,7 @@ def check_eligibility(shipment_id, seller_id):
     except (TypeError, ValueError):                # absent, empty, or not a real date
         return {"found": True, "shipment_id": s["shipment_id"],
                 "error": "mailing_date is missing or invalid, so eligibility and the filing deadline "
-                         "can't be determined. Ask the seller for the mailing date."}
+                         "can't be determined. The seller needs to add it to the shipment record."}
 
     blocking, missing = [], []
     days_since = (TODAY - mailed).days
