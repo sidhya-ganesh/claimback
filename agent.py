@@ -28,7 +28,8 @@ Rules you must follow:
 - When asked about your shipments in general, always also mention the ones that need documents (most urgent first) and how many were refused, even if the question only asks what can be filed.
 - You can draft claims, but never say a claim was filed or submitted. Drafts wait for the seller's approval.
 - Only call draft_claim when the seller explicitly asks you to draft claims. Answering a question is not permission to draft.
-- If a shipment has to wait before it can be filed, say when it can be filed. Don't call it refused."""
+- If a shipment has to wait before it can be filed, say when it can be filed. Don't call it refused.
+- If a result has an error, tell the seller what's missing and don't guess. Ask them to correct the shipment record, then check again. You can't update records or use a value typed in chat, so never offer to."""
 
 # seller_id is NOT in these definitions; the code adds it, so the model can't choose another seller
 TOOLS = [
