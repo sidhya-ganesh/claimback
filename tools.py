@@ -1,3 +1,4 @@
+import os
 import json
 from datetime import date
 from rag import retrieve
@@ -47,11 +48,11 @@ def check_eligibility(shipment_id, seller_id):
         blocking.append({"reason": "A claim already exists for this shipment.", "rule": None})
     if days_left < 0:
         blocking.append({"reason": f"Mailed {days_since} days ago; the 60-day filing limit has passed.", "rule": "1.4"})
+    wait_days = 0
     if s["status"] == "lost":
         minimum = 7 if s["service"] == "Priority Mail Express" else 15
         if days_since < minimum:
-            blocking.append({"reason": f"Lost-package claims can't be filed until {minimum} days after mailing "
-                                       f"({minimum - days_since} days from now).", "rule": "1.4"})
+            wait_days = minimum - days_since      # not blocking: it becomes claimable later
     if not s["insured"] and s["service"] != "Priority Mail Express":
         blocking.append({"reason": "Shipment wasn't insured.", "rule": "4.3"})
     if s["category"] == "perishable" and s["status"] == "damaged":
@@ -72,7 +73,11 @@ def check_eligibility(shipment_id, seller_id):
 
     if blocking:
         verdict, next_step = "REFUSE", "Do not file. Explain each blocking reason. Do not ask for documents."
-        missing, max_payout = [], 0.0     # documents don't matter if it can never be claimed
+        missing, max_payout = [], 0.0
+    elif wait_days:
+        verdict = "WAIT"
+        next_step = (f"Too early to file a lost-package claim [1.4]. It can be filed in {wait_days} days. "
+                     + ("Gather the missing documents meanwhile." if missing else "Nothing else is missing."))
     elif missing:
         verdict, next_step = "ASK_SELLER", f"Ask the seller for the missing documents before the deadline ({days_left} days left)."
     else:
@@ -86,19 +91,71 @@ def check_eligibility(shipment_id, seller_id):
         "blocking_reasons": blocking,
         "missing_documents": missing,
         "days_left_to_file": max(days_left, 0),
+        "wait_days": wait_days,
         "max_payout": max_payout,
     }
 
 def check_all_problem_shipments(seller_id):
     results = [check_eligibility(item["shipment_id"], seller_id)
                for item in list_problem_shipments(seller_id)["shipments"]]
-    order = {"ASK_SELLER": 0, "FILE": 1, "REFUSE": 2}
+    order = {"ASK_SELLER": 0, "FILE": 1, "WAIT": 2, "REFUSE": 3}
     results.sort(key=lambda r: (order[r["verdict"]], r["days_left_to_file"]))
     return {"count": len(results), "results": results}
 
 def search_rules(query):
     return {"results": [r["text"] for r in retrieve(query)]}
 
+CLAIMS_FILE = "data/claims.json"
+
+
+def _load_claims():
+    if not os.path.exists(CLAIMS_FILE):
+        return {}
+    with open(CLAIMS_FILE) as f:
+        return json.load(f)
+
+
+def _save_claims(claims):
+    with open(CLAIMS_FILE, "w") as f:
+        json.dump(claims, f, indent=2)
+
+
+def draft_claim(shipment_id, seller_id):
+    check = check_eligibility(shipment_id, seller_id)
+    if not check.get("found"):
+        return check
+    if check["verdict"] != "FILE":
+        return {"drafted": False, "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
+
+    claims = _load_claims()
+    if shipment_id in claims:                      # never draft twice
+        return {"drafted": False, "message": "A draft already exists.", "claim": claims[shipment_id]}
+
+    s = SHIPMENTS[shipment_id]
+    claim = {
+        "shipment_id": shipment_id,
+        "seller_id": seller_id,
+        "tracking_number": s["tracking_number"],
+        "type": s["status"],
+        "mailing_date": s["mailing_date"],
+        "amount": check["max_payout"],
+        "status": "pending_approval",            # only a person can change this
+        "created": TODAY.isoformat(),
+    }
+    claims[shipment_id] = claim
+    _save_claims(claims)
+    return {"drafted": True, "claim": claim}
+
+
+def approve_claim(shipment_id, seller_id):
+    """Called by a person (CLI now, a button later). Never exposed to the agent."""
+    claims = _load_claims()
+    c = claims.get(shipment_id)
+    if c is None or c["seller_id"] != seller_id:
+        return {"approved": False, "message": "No draft found."}
+    c["status"] = "approved"
+    _save_claims(claims)
+    return {"approved": True, "claim": c}
 
 if __name__ == "__main__":
     for r in check_all_problem_shipments("seller_b")["results"]:
