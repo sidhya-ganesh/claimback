@@ -3,11 +3,21 @@ import json
 from datetime import date
 from rag import retrieve
 
-TODAY = date(2026, 12, 25)
 CLAIMABLE = {"lost", "damaged", "missing_contents"}
 
 with open("data/shipments.json") as f:
     SHIPMENTS = {s["shipment_id"]: s for s in json.load(f)}
+
+
+def today():
+    """The current date, read at each check. Set CLAIMBACK_TODAY=YYYY-MM-DD to pin it for demo data."""
+    override = os.getenv("CLAIMBACK_TODAY")
+    if not override:
+        return date.today()
+    try:
+        return date.fromisoformat(override)
+    except ValueError:
+        raise ValueError(f"CLAIMBACK_TODAY must be YYYY-MM-DD, got '{override}'.") from None
 
 
 def _get(shipment_id, seller_id):
@@ -46,7 +56,11 @@ def check_eligibility(shipment_id, seller_id):
                          "can't be determined. The seller needs to add it to the shipment record."}
 
     blocking, missing = [], []
-    days_since = (TODAY - mailed).days
+    days_since = (today() - mailed).days
+    if days_since < 0:
+        return {"found": True, "shipment_id": s["shipment_id"],
+                "error": "mailing_date is in the future, so eligibility and the filing deadline "
+                         "can't be determined. The seller needs to correct it in the shipment record."}
     days_left = 60 - days_since
 
     if s["status"] not in CLAIMABLE:
@@ -150,7 +164,7 @@ def draft_claim(shipment_id, seller_id):
         "mailing_date": s["mailing_date"],
         "amount": check["max_payout"],
         "status": "pending_approval",            # only a person can change this
-        "created": TODAY.isoformat(),
+        "created": today().isoformat(),
     }
     claims[shipment_id] = claim
     _save_claims(claims)
