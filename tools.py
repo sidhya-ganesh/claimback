@@ -190,6 +190,12 @@ def approve_claim(shipment_id, seller_id):
     c = claims.get(shipment_id)
     if c is None or c["seller_id"] != seller_id:
         return {"approved": False, "message": "No draft found."}
+    check = check_eligibility(shipment_id, seller_id)   # things may have changed since it was drafted
+    if check.get("verdict") != "FILE":
+        reasons = [b["reason"] for b in check.get("blocking_reasons", [])]
+        reasons += [f"Missing {m['document']}." for m in check.get("missing_documents", [])]
+        why = " ".join(reasons) or check.get("error") or check.get("message") or check["next_step"]
+        return {"approved": False, "message": f"{shipment_id} can't be approved: {why}"}
     c["status"] = "approved"
     _save_claims(claims)
     return {"approved": True, "claim": c}

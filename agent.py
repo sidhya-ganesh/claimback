@@ -2,7 +2,7 @@ import json
 import os
 from datetime import datetime
 from dotenv import load_dotenv
-from groq import Groq
+from groq import APIError, Groq, RateLimitError
 from tools import (draft_claim,list_problem_shipments, lookup_shipment, check_eligibility,
                    check_all_problem_shipments, search_rules)
 load_dotenv()
@@ -10,6 +10,8 @@ client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-20b"
 MAX_TOOL_ROUNDS = 8
 INCOMPLETE = "I couldn't finish checking these shipments. Please review them manually."
+RATE_LIMITED = "I've hit my usage limit, so I couldn't finish. Please try again later."
+UNAVAILABLE = "I couldn't reach the AI service, so I couldn't finish. Please try again later."
 
 SYSTEM = """You help small online sellers find USPS shipments they may be owed money for.
 Rules you must follow:
@@ -98,8 +100,12 @@ def run_agent(question, seller_id):
                 {"role": "user", "content": question}]
 
     for _ in range(MAX_TOOL_ROUNDS):
-        response = client.chat.completions.create(
-            model=MODEL, messages=messages, tools=TOOLS, temperature=0)
+        try:
+            response = client.chat.completions.create(
+                model=MODEL, messages=messages, tools=TOOLS, temperature=0)
+        except APIError as e:
+            print(f"  !! Groq error: {type(e).__name__}: {e}")
+            return RATE_LIMITED if isinstance(e, RateLimitError) else UNAVAILABLE
         msg = response.choices[0].message
 
         if not msg.tool_calls:
