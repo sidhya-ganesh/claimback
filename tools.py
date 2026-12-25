@@ -43,6 +43,18 @@ def list_problem_shipments(seller_id):
     return {"count": len(problems), "shipments": problems}
 
 
+def _filing_window(s):
+    """(earliest, latest) days after mailing that a claim can be filed. Rule 1.4."""
+    if s["status"] != "lost":                      # damaged or missing contents: same limit everywhere
+        return 0, 60
+    express = s["service"] == "Priority Mail Express"
+    if s.get("destination") == "military":         # APO/FPO/DPO
+        if express:
+            return 21, 180
+        return (75 if s.get("surface_only") else 45), 365
+    return (7 if express else 15), 60
+
+
 def check_eligibility(shipment_id, seller_id):
     s = _get(shipment_id, seller_id)
     if s is None:
@@ -61,19 +73,16 @@ def check_eligibility(shipment_id, seller_id):
         return {"found": True, "shipment_id": s["shipment_id"],
                 "error": "mailing_date is in the future, so eligibility and the filing deadline "
                          "can't be determined. The seller needs to correct it in the shipment record."}
-    days_left = 60 - days_since
+    earliest, latest = _filing_window(s)
+    days_left = latest - days_since
 
     if s["status"] not in CLAIMABLE:
         blocking.append({"reason": f"Status is '{s['status']}', not a claimable problem.", "rule": None})
     if s["existing_claim"]:
         blocking.append({"reason": "A claim already exists for this shipment.", "rule": None})
     if days_left < 0:
-        blocking.append({"reason": f"Mailed {days_since} days ago; the 60-day filing limit has passed.", "rule": "1.4"})
-    wait_days = 0
-    if s["status"] == "lost":
-        minimum = 7 if s["service"] == "Priority Mail Express" else 15
-        if days_since < minimum:
-            wait_days = minimum - days_since      # not blocking: it becomes claimable later
+        blocking.append({"reason": f"Mailed {days_since} days ago; the {latest}-day filing limit has passed.", "rule": "1.4"})
+    wait_days = max(earliest - days_since, 0)      # not blocking: it becomes claimable later
     if not s["insured"] and s["service"] != "Priority Mail Express":
         blocking.append({"reason": "Shipment wasn't insured.", "rule": "4.3"})
     if s["category"] == "perishable" and s["status"] == "damaged":
@@ -104,7 +113,7 @@ def check_eligibility(shipment_id, seller_id):
     else:
         verdict, next_step = "FILE", "Eligible. A claim can be drafted for the seller to approve."
 
-    return {
+    result = {
         "found": True,
         "shipment_id": s["shipment_id"],
         "verdict": verdict,
@@ -115,6 +124,13 @@ def check_eligibility(shipment_id, seller_id):
         "wait_days": wait_days,
         "max_payout": max_payout,
     }
+    # the destination only changes the answer for lost packages that nothing else rules out
+    other_blocks = any(b["rule"] != "1.4" for b in blocking)
+    if s["status"] == "lost" and s.get("destination") not in {"domestic", "military"} and not other_blocks:
+        result["note"] = ("I used the domestic filing dates because the shipment record doesn't give a destination type. "
+                          "Lost packages sent to a military address (APO/FPO/DPO) have a later start date and a "
+                          "longer deadline [1.4]. If this was one, add that to the shipment record and check again.")
+    return result
 
 def check_all_problem_shipments(seller_id):
     results = [check_eligibility(item["shipment_id"], seller_id)
@@ -149,7 +165,11 @@ def draft_claim(shipment_id, seller_id):
     if "error" in check:
         return {"drafted": False, "message": f"{shipment_id} can't be drafted: {check['error']}"}
     if check["verdict"] != "FILE":
-        return {"drafted": False, "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
+        result = {"drafted": False, "shipment_id": check["shipment_id"],
+                  "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
+        if "note" in check:
+            result["note"] = check["note"]
+        return result
 
     shipment_id = check["shipment_id"]             # the stored ID, without stray spaces
     claims = _load_claims()
@@ -167,6 +187,8 @@ def draft_claim(shipment_id, seller_id):
         "status": "pending_approval",            # only a person can change this
         "created": today().isoformat(),
     }
+    if "note" in check:
+        claim["note"] = check["note"]            # saved, so whoever approves the draft sees it
     claims[shipment_id] = claim
     _save_claims(claims)
     return {"drafted": True, "claim": claim}

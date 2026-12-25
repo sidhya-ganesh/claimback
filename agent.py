@@ -9,6 +9,7 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-20b"
 MAX_TOOL_ROUNDS = 8
+INCOMPLETE = "I couldn't finish checking these shipments. Please review them manually."
 
 SYSTEM = """You help small online sellers find USPS shipments they may be owed money for.
 Rules you must follow:
@@ -92,9 +93,25 @@ def log_event(seller_id, tool, args, result):
             "seller_id": seller_id, "tool": tool, "args": args, "result": result,
         }) + "\n")
 
+def take_notes(result, notes):
+    """Move notes out of a tool result into notes. The code shows them, so the model can't leave them out."""
+    checks = result.get("results", [result, result.get("claim")])
+    for c in checks:
+        if isinstance(c, dict) and "note" in c:
+            notes[c["shipment_id"]] = c.pop("note")
+
+
+def add_notes(reply, notes):
+    by_text = {}
+    for shipment_id, text in notes.items():
+        by_text.setdefault(text, []).append(shipment_id)
+    return reply + "".join(f"\n\nNote for {', '.join(ids)}: {text}" for text, ids in by_text.items())
+
+
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
+    notes = {}
 
     for _ in range(MAX_TOOL_ROUNDS):
         response = client.chat.completions.create(
@@ -102,7 +119,9 @@ def run_agent(question, seller_id):
         msg = response.choices[0].message
 
         if not msg.tool_calls:
-            return msg.content.replace("【", "[").replace("】", "]")
+            if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
+                return INCOMPLETE
+            return add_notes(msg.content.replace("【", "[").replace("】", "]"), notes)
 
         messages.append(msg)
         for tc in msg.tool_calls:
@@ -110,9 +129,10 @@ def run_agent(question, seller_id):
             print(f"  -> {tc.function.name}({args})")
             result = dispatch(tc.function.name, args, seller_id)
             log_event(seller_id, tc.function.name, args, result)
+            take_notes(result, notes)
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
 
-    return "I couldn't finish checking these shipments. Please review them manually."
+    return INCOMPLETE
 
 
 if __name__ == "__main__":

@@ -36,6 +36,7 @@ def make_shipment(shipment_id, days_ago=30, **overrides):
         "seller_id": SELLER,
         "carrier": "USPS",
         "service": "Priority Mail",
+        "destination": "domestic",
         "mailing_date": (TODAY - timedelta(days=days_ago)).isoformat(),
         "status": "damaged",
         "last_scan_date": TODAY.isoformat(),
@@ -219,3 +220,81 @@ def test_spaces_around_id_do_not_crash_or_duplicate_a_draft():
     assert first["drafted"] is True
     assert second["drafted"] is False
     assert list(tools._load_claims()) == ["TEST-1"]
+
+
+# Military mail (APO/FPO/DPO): lost packages have their own windows in rule 1.4
+@pytest.mark.parametrize("service, surface_only, days_ago, verdict", [
+    ("Priority Mail Express", False, 20, "WAIT"),
+    ("Priority Mail Express", False, 21, "FILE"),
+    ("Priority Mail Express", False, 180, "FILE"),
+    ("Priority Mail Express", False, 181, "REFUSE"),
+    ("Priority Mail", False, 44, "WAIT"),
+    ("Priority Mail", False, 45, "FILE"),
+    ("Registered Mail", False, 365, "FILE"),
+    ("Registered Mail", False, 366, "REFUSE"),
+    ("Priority Mail", True, 74, "WAIT"),
+    ("Priority Mail", True, 75, "FILE"),
+    ("Priority Mail", True, 366, "REFUSE"),
+])
+def test_lost_military_mail_cutoffs(service, surface_only, days_ago, verdict):
+    add_shipments(make_shipment("MIL", days_ago=days_ago, status="lost", service=service,
+                                destination="military", surface_only=surface_only))
+
+    result = tools.check_eligibility("MIL", SELLER)
+
+    assert result["verdict"] == verdict
+    assert "note" not in result
+
+
+@pytest.mark.parametrize("status", ["damaged", "missing_contents"])
+def test_military_damage_keeps_the_60_day_limit(status):
+    # rule 1.4a sets 60 days for damage; the military chart is only for lost articles
+    add_shipments(make_shipment("DAY-60", days_ago=60, status=status, destination="military"),
+                  make_shipment("DAY-61", days_ago=61, status=status, destination="military"))
+
+    assert tools.check_eligibility("DAY-60", SELLER)["verdict"] == "FILE"
+    assert tools.check_eligibility("DAY-61", SELLER)["verdict"] == "REFUSE"
+
+
+@pytest.mark.parametrize("destination", [None, "", "APO"])
+def test_lost_with_unknown_destination_is_flagged(destination):
+    add_shipments(make_shipment("UNKNOWN", days_ago=61, status="lost", destination=destination))
+
+    result = tools.check_eligibility("UNKNOWN", SELLER)
+
+    assert result["verdict"] == "REFUSE"        # domestic limits are assumed
+    assert "APO/FPO/DPO" in result["note"]
+
+
+def test_unknown_destination_is_not_flagged_when_it_cannot_matter():
+    damaged = make_shipment("DAMAGED")
+    uninsured = make_shipment("UNINSURED", status="lost", insured=False)
+    del damaged["destination"], uninsured["destination"]
+    add_shipments(damaged, uninsured)
+
+    assert "note" not in tools.check_eligibility("DAMAGED", SELLER)
+    assert "note" not in tools.check_eligibility("UNINSURED", SELLER)
+
+
+def test_draft_with_unknown_destination_saves_the_note():
+    add_shipments(make_shipment("UNKNOWN", status="lost", destination=None),
+                  make_shipment("DOMESTIC", status="lost"))
+
+    result = tools.draft_claim("UNKNOWN", SELLER)
+    tools.draft_claim("DOMESTIC", SELLER)
+
+    assert result["drafted"] is True
+    saved = tools._load_claims()
+    assert "APO/FPO/DPO" in saved["UNKNOWN"]["note"]
+    assert saved["UNKNOWN"]["status"] == "pending_approval"
+    assert "note" not in saved["DOMESTIC"]
+
+
+@pytest.mark.parametrize("days_ago", [5, 61])           # too early, too late
+def test_undrafted_claim_with_unknown_destination_has_the_note(days_ago):
+    add_shipments(make_shipment("UNKNOWN", days_ago=days_ago, status="lost", destination=None))
+
+    result = tools.draft_claim("UNKNOWN", SELLER)
+
+    assert result["drafted"] is False
+    assert "APO/FPO/DPO" in result["note"]

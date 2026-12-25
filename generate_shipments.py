@@ -41,6 +41,7 @@ def make_shipment(i):
         "seller_id": random.choice(["seller_a", "seller_b"]),
         "carrier": "USPS",
         "service": random.choice(SERVICES),
+        "destination": "domestic",  # or "military" (APO/FPO/DPO), which has its own lost-package limits
         "mailing_date": mailing_date.isoformat(),
         "status": status,
         "last_scan_date": min(last_scan, TODAY).isoformat(),
