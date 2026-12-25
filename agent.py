@@ -93,25 +93,9 @@ def log_event(seller_id, tool, args, result):
             "seller_id": seller_id, "tool": tool, "args": args, "result": result,
         }) + "\n")
 
-def take_notes(result, notes):
-    """Move notes out of a tool result into notes. The code shows them, so the model can't leave them out."""
-    checks = result.get("results", [result, result.get("claim")])
-    for c in checks:
-        if isinstance(c, dict) and "note" in c:
-            notes[c["shipment_id"]] = c.pop("note")
-
-
-def add_notes(reply, notes):
-    by_text = {}
-    for shipment_id, text in notes.items():
-        by_text.setdefault(text, []).append(shipment_id)
-    return reply + "".join(f"\n\nNote for {', '.join(ids)}: {text}" for text, ids in by_text.items())
-
-
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
-    notes = {}
 
     for _ in range(MAX_TOOL_ROUNDS):
         response = client.chat.completions.create(
@@ -121,7 +105,7 @@ def run_agent(question, seller_id):
         if not msg.tool_calls:
             if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
                 return INCOMPLETE
-            return add_notes(msg.content.replace("【", "[").replace("】", "]"), notes)
+            return msg.content.replace("【", "[").replace("】", "]")
 
         messages.append(msg)
         for tc in msg.tool_calls:
@@ -129,7 +113,6 @@ def run_agent(question, seller_id):
             print(f"  -> {tc.function.name}({args})")
             result = dispatch(tc.function.name, args, seller_id)
             log_event(seller_id, tc.function.name, args, result)
-            take_notes(result, notes)
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
 
     return INCOMPLETE

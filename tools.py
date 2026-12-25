@@ -51,7 +51,7 @@ def _filing_window(s):
     if s["status"] != "lost":                      # damaged or missing contents: same limit everywhere
         return 0, 60
     express = s["service"] == "Priority Mail Express"
-    if s.get("destination") == "military":         # APO/FPO/DPO
+    if s.get("destination_type", "domestic") == "military":   # APO/FPO/DPO; missing means domestic
         if express:
             return 21, 180
         return (75 if s.get("surface_only") else 45), 365
@@ -78,9 +78,6 @@ def check_eligibility(shipment_id, seller_id):
                          "can't be determined. The seller needs to correct it in the shipment record."}
     earliest, latest = _filing_window(s)
     days_left = latest - days_since
-    # a lost package with no destination may still be inside the longer military window
-    unknown_destination = (s["status"] == "lost" and s.get("destination") not in {"domestic", "military"}
-                           and days_since <= _filing_window({**s, "destination": "military"})[1])
 
     if s["status"] not in CLAIMABLE:
         blocking.append({"reason": f"Status is '{s['status']}', not a claimable problem.", "rule": None})
@@ -109,10 +106,6 @@ def check_eligibility(shipment_id, seller_id):
 
     if blocking:
         verdict, next_step = "REFUSE", "Do not file. Explain each blocking reason. Do not ask for documents."
-        if unknown_destination and all(b["rule"] == "1.4" for b in blocking):
-            next_step = ("Do not file yet. Say the domestic deadline has passed, but it may still be possible to file "
-                         "if this went to a military address. Ask the seller to add the destination to the shipment "
-                         "record. Never say this is final or that nothing can be done.")
         missing, max_payout = [], 0.0
     elif wait_days:
         verdict = "WAIT"
@@ -123,7 +116,7 @@ def check_eligibility(shipment_id, seller_id):
     else:
         verdict, next_step = "FILE", "Eligible. A claim can be drafted for the seller to approve."
 
-    result = {
+    return {
         "found": True,
         "shipment_id": s["shipment_id"],
         "verdict": verdict,
@@ -134,13 +127,6 @@ def check_eligibility(shipment_id, seller_id):
         "wait_days": wait_days,
         "max_payout": max_payout,
     }
-    # the destination only changes the answer for lost packages that nothing else rules out
-    other_blocks = any(b["rule"] != "1.4" for b in blocking)
-    if unknown_destination and not other_blocks:
-        result["note"] = ("I used the domestic filing dates because the shipment record doesn't give a destination type. "
-                          "Lost packages sent to a military address (APO/FPO/DPO) have a later start date and a "
-                          "longer deadline [1.4]. If this was one, add that to the shipment record and check again.")
-    return result
 
 def check_all_problem_shipments(seller_id):
     results = [check_eligibility(item["shipment_id"], seller_id)
@@ -175,11 +161,7 @@ def draft_claim(shipment_id, seller_id):
     if "error" in check:
         return {"drafted": False, "message": f"{shipment_id} can't be drafted: {check['error']}"}
     if check["verdict"] != "FILE":
-        result = {"drafted": False, "shipment_id": check["shipment_id"],
-                  "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
-        if "note" in check:
-            result["note"] = check["note"]
-        return result
+        return {"drafted": False, "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
 
     shipment_id = check["shipment_id"]             # the stored ID, without stray spaces
     claims = _load_claims()
@@ -197,8 +179,6 @@ def draft_claim(shipment_id, seller_id):
         "status": "pending_approval",            # only a person can change this
         "created": today().isoformat(),
     }
-    if "note" in check:
-        claim["note"] = check["note"]            # saved, so whoever approves the draft sees it
     claims[shipment_id] = claim
     _save_claims(claims)
     return {"drafted": True, "claim": claim}

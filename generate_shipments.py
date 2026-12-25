@@ -41,7 +41,6 @@ def make_shipment(i):
         "seller_id": random.choice(["seller_a", "seller_b"]),
         "carrier": "USPS",
         "service": random.choice(SERVICES),
-        "destination": "domestic",  # or "military" (APO/FPO/DPO), which has its own lost-package limits
         "mailing_date": mailing_date.isoformat(),
         "status": status,
         "last_scan_date": min(last_scan, TODAY).isoformat(),
@@ -62,6 +61,8 @@ def make_shipment(i):
 
 if __name__ == "__main__":
     shipments = [make_shipment(i) for i in range(100)]
+    for s in shipments:   # separate loop, so the random values above stay the same
+        s["destination_type"] = "military" if random.random() < 0.05 else "domestic"
     with open("data/shipments.json", "w") as f:
         json.dump(shipments, f, indent=2)
 

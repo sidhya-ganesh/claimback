@@ -5,7 +5,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-19",
     "status": "delivered",
     "last_scan_date": "2026-11-21",
@@ -21,7 +20,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1001",
@@ -29,7 +29,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-26",
     "status": "damaged",
     "last_scan_date": "2026-11-27",
@@ -45,7 +44,8 @@
       "photos": true
     },
     "seller_note": "Box showed up soaked and the mug inside was in pieces",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1002",
@@ -53,7 +53,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-21",
     "status": "delivered",
     "last_scan_date": "2026-11-30",
@@ -69,7 +68,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1003",
@@ -77,7 +77,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-12-12",
     "status": "delivered",
     "last_scan_date": "2026-12-18",
@@ -93,7 +92,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1004",
@@ -101,7 +101,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-26",
     "status": "delivered",
     "last_scan_date": "2026-11-04",
@@ -117,7 +116,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1005",
@@ -125,7 +125,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-10-22",
     "status": "delivered",
     "last_scan_date": "2026-10-30",
@@ -141,7 +140,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1006",
@@ -149,7 +149,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-13",
     "status": "damaged",
     "last_scan_date": "2026-12-16",
@@ -165,7 +164,8 @@
       "photos": false
     },
     "seller_note": "Box showed up soaked and the mug inside was in pieces",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1007",
@@ -173,7 +173,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-20",
     "status": "delivered",
     "last_scan_date": "2026-11-25",
@@ -189,7 +188,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1008",
@@ -197,7 +197,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-29",
     "status": "delivered",
     "last_scan_date": "2026-12-08",
@@ -213,7 +212,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1009",
@@ -221,7 +221,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-24",
     "status": "delivered",
     "last_scan_date": "2026-11-26",
@@ -237,7 +236,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1010",
@@ -245,7 +245,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-16",
     "status": "in_transit",
     "last_scan_date": "2026-10-21",
@@ -261,7 +260,8 @@
       "photos": false
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1011",
@@ -269,7 +269,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-17",
     "status": "delivered",
     "last_scan_date": "2026-12-23",
@@ -285,7 +284,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1012",
@@ -293,7 +293,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-02",
     "status": "delivered",
     "last_scan_date": "2026-11-09",
@@ -309,7 +308,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1013",
@@ -317,7 +317,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-30",
     "status": "delivered",
     "last_scan_date": "2026-12-07",
@@ -333,7 +332,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1014",
@@ -341,7 +341,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-24",
     "status": "delivered",
     "last_scan_date": "2026-11-28",
@@ -357,7 +356,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1015",
@@ -365,7 +365,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-23",
     "status": "in_transit",
     "last_scan_date": "2026-10-24",
@@ -381,7 +380,8 @@
       "photos": false
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1016",
@@ -389,7 +389,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-16",
     "status": "delivered",
     "last_scan_date": "2026-12-20",
@@ -405,7 +404,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1017",
@@ -413,7 +413,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-21",
     "status": "delivered",
     "last_scan_date": "2026-11-26",
@@ -429,7 +428,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1018",
@@ -437,7 +437,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-10",
     "status": "delivered",
     "last_scan_date": "2026-11-16",
@@ -453,7 +452,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1019",
@@ -461,7 +461,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-12-11",
     "status": "delivered",
     "last_scan_date": "2026-12-16",
@@ -477,7 +476,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1020",
@@ -485,7 +485,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-19",
     "status": "in_transit",
     "last_scan_date": "2026-12-24",
@@ -501,7 +500,8 @@
       "photos": true
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1021",
@@ -509,7 +509,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-12-06",
     "status": "missing_contents",
     "last_scan_date": "2026-12-12",
@@ -525,7 +524,8 @@
       "photos": false
     },
     "seller_note": "Box arrived taped back up and half empty",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1022",
@@ -533,7 +533,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-02",
     "status": "delivered",
     "last_scan_date": "2026-12-08",
@@ -549,7 +548,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1023",
@@ -557,7 +557,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-25",
     "status": "delivered",
     "last_scan_date": "2026-12-02",
@@ -573,7 +572,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1024",
@@ -581,7 +581,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-02",
     "status": "delivered",
     "last_scan_date": "2026-12-03",
@@ -597,7 +596,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1025",
@@ -605,7 +605,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-30",
     "status": "delivered",
     "last_scan_date": "2026-11-08",
@@ -621,7 +620,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1026",
@@ -629,7 +629,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-15",
     "status": "delivered",
     "last_scan_date": "2026-11-20",
@@ -645,7 +644,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1027",
@@ -653,7 +653,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-18",
     "status": "delivered",
     "last_scan_date": "2026-11-28",
@@ -669,7 +668,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "military"
   },
   {
     "shipment_id": "SHP-1028",
@@ -677,7 +677,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-18",
     "status": "delivered",
     "last_scan_date": "2026-11-24",
@@ -693,7 +692,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1029",
@@ -701,7 +701,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-01",
     "status": "delivered",
     "last_scan_date": "2026-11-08",
@@ -717,7 +716,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1030",
@@ -725,7 +725,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-26",
     "status": "delivered",
     "last_scan_date": "2026-10-28",
@@ -741,7 +740,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1031",
@@ -749,7 +749,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-10-25",
     "status": "lost",
     "last_scan_date": "2026-10-30",
@@ -765,7 +764,8 @@
       "photos": true
     },
     "seller_note": "Stuck at a sorting facility since early this month",
-    "existing_claim": true
+    "existing_claim": true,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1032",
@@ -773,7 +773,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-05",
     "status": "delivered",
     "last_scan_date": "2026-11-07",
@@ -789,7 +788,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1033",
@@ -797,7 +797,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-06",
     "status": "delivered",
     "last_scan_date": "2026-11-11",
@@ -813,7 +812,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1034",
@@ -821,7 +821,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-26",
     "status": "in_transit",
     "last_scan_date": "2026-11-04",
@@ -837,7 +836,8 @@
       "photos": true
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1035",
@@ -845,7 +845,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-19",
     "status": "delivered",
     "last_scan_date": "2026-11-24",
@@ -861,7 +860,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1036",
@@ -869,7 +869,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-23",
     "status": "delivered",
     "last_scan_date": "2026-11-26",
@@ -885,7 +884,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1037",
@@ -893,7 +893,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-15",
     "status": "delivered",
     "last_scan_date": "2026-11-20",
@@ -909,7 +908,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1038",
@@ -917,7 +917,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-13",
     "status": "missing_contents",
     "last_scan_date": "2026-10-20",
@@ -933,7 +932,8 @@
       "photos": false
     },
     "seller_note": "Customer got the box but one item was missing",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1039",
@@ -941,7 +941,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-19",
     "status": "in_transit",
     "last_scan_date": "2026-10-28",
@@ -957,7 +956,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1040",
@@ -965,7 +965,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-06",
     "status": "lost",
     "last_scan_date": "2026-11-12",
@@ -981,7 +980,8 @@
       "photos": true
     },
     "seller_note": "Tracking hasn't updated in 3 weeks",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1041",
@@ -989,7 +989,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-24",
     "status": "delivered",
     "last_scan_date": "2026-11-28",
@@ -1005,7 +1004,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1042",
@@ -1013,7 +1013,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-15",
     "status": "delivered",
     "last_scan_date": "2026-10-24",
@@ -1029,7 +1028,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1043",
@@ -1037,7 +1037,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-27",
     "status": "delivered",
     "last_scan_date": "2026-12-07",
@@ -1053,7 +1052,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "military"
   },
   {
     "shipment_id": "SHP-1044",
@@ -1061,7 +1061,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-18",
     "status": "delivered",
     "last_scan_date": "2026-12-21",
@@ -1077,7 +1076,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1045",
@@ -1085,7 +1085,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-03",
     "status": "delivered",
     "last_scan_date": "2026-11-04",
@@ -1101,7 +1100,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1046",
@@ -1109,7 +1109,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-28",
     "status": "damaged",
     "last_scan_date": "2026-11-07",
@@ -1125,7 +1124,8 @@
       "photos": false
     },
     "seller_note": "Customer sent photos, corner of the box crushed",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1047",
@@ -1133,7 +1133,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-02",
     "status": "delivered",
     "last_scan_date": "2026-12-09",
@@ -1149,7 +1148,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1048",
@@ -1157,7 +1157,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-29",
     "status": "delivered",
     "last_scan_date": "2026-12-02",
@@ -1173,7 +1172,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1049",
@@ -1181,7 +1181,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-26",
     "status": "lost",
     "last_scan_date": "2026-10-31",
@@ -1197,7 +1196,8 @@
       "photos": false
     },
     "seller_note": "Tracking hasn't updated in 3 weeks",
-    "existing_claim": true
+    "existing_claim": true,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1050",
@@ -1205,7 +1205,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-22",
     "status": "missing_contents",
     "last_scan_date": "2026-12-25",
@@ -1221,7 +1220,8 @@
       "photos": false
     },
     "seller_note": "Customer got the box but one item was missing",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1051",
@@ -1229,7 +1229,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-02",
     "status": "lost",
     "last_scan_date": "2026-11-05",
@@ -1245,7 +1244,8 @@
       "photos": true
     },
     "seller_note": "Customer says it never arrived",
-    "existing_claim": true
+    "existing_claim": true,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1052",
@@ -1253,7 +1253,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-24",
     "status": "in_transit",
     "last_scan_date": "2026-12-25",
@@ -1269,7 +1268,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1053",
@@ -1277,7 +1277,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-21",
     "status": "lost",
     "last_scan_date": "2026-12-25",
@@ -1293,7 +1292,8 @@
       "photos": true
     },
     "seller_note": "Tracking hasn't updated in 3 weeks",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1054",
@@ -1301,7 +1301,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-17",
     "status": "delivered",
     "last_scan_date": "2026-11-25",
@@ -1317,7 +1316,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1055",
@@ -1325,7 +1325,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-11",
     "status": "delivered",
     "last_scan_date": "2026-11-12",
@@ -1341,7 +1340,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1056",
@@ -1349,7 +1349,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-30",
     "status": "lost",
     "last_scan_date": "2026-12-07",
@@ -1365,7 +1364,8 @@
       "photos": false
     },
     "seller_note": "Stuck at a sorting facility since early this month",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1057",
@@ -1373,7 +1373,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-08",
     "status": "lost",
     "last_scan_date": "2026-12-10",
@@ -1389,7 +1388,8 @@
       "photos": true
     },
     "seller_note": "Customer says it never arrived",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1058",
@@ -1397,7 +1397,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-12",
     "status": "in_transit",
     "last_scan_date": "2026-11-19",
@@ -1413,7 +1412,8 @@
       "photos": true
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1059",
@@ -1421,7 +1421,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-29",
     "status": "delivered",
     "last_scan_date": "2026-10-30",
@@ -1437,7 +1436,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1060",
@@ -1445,7 +1445,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-14",
     "status": "delivered",
     "last_scan_date": "2026-12-18",
@@ -1461,7 +1460,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1061",
@@ -1469,7 +1469,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-15",
     "status": "damaged",
     "last_scan_date": "2026-12-25",
@@ -1485,7 +1484,8 @@
       "photos": true
     },
     "seller_note": "Box showed up soaked and the mug inside was in pieces",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1062",
@@ -1493,7 +1493,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-17",
     "status": "delivered",
     "last_scan_date": "2026-11-24",
@@ -1509,7 +1508,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1063",
@@ -1517,7 +1517,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-12-07",
     "status": "missing_contents",
     "last_scan_date": "2026-12-08",
@@ -1533,7 +1532,8 @@
       "photos": true
     },
     "seller_note": "Customer got the box but one item was missing",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1064",
@@ -1541,7 +1541,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-22",
     "status": "delivered",
     "last_scan_date": "2026-11-27",
@@ -1557,7 +1556,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1065",
@@ -1565,7 +1565,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-04",
     "status": "delivered",
     "last_scan_date": "2026-11-12",
@@ -1581,7 +1580,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1066",
@@ -1589,7 +1589,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-26",
     "status": "delivered",
     "last_scan_date": "2026-12-04",
@@ -1605,7 +1604,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1067",
@@ -1613,7 +1613,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-07",
     "status": "delivered",
     "last_scan_date": "2026-12-16",
@@ -1629,7 +1628,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1068",
@@ -1637,7 +1637,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-29",
     "status": "delivered",
     "last_scan_date": "2026-11-04",
@@ -1653,7 +1652,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1069",
@@ -1661,7 +1661,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-22",
     "status": "delivered",
     "last_scan_date": "2026-12-25",
@@ -1677,7 +1676,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1070",
@@ -1685,7 +1685,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-12-06",
     "status": "delivered",
     "last_scan_date": "2026-12-09",
@@ -1701,7 +1700,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1071",
@@ -1709,7 +1709,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-01",
     "status": "delivered",
     "last_scan_date": "2026-11-09",
@@ -1725,7 +1724,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1072",
@@ -1733,7 +1733,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-27",
     "status": "damaged",
     "last_scan_date": "2026-11-04",
@@ -1749,7 +1748,8 @@
       "photos": true
     },
     "seller_note": "Box showed up soaked and the mug inside was in pieces",
-    "existing_claim": true
+    "existing_claim": true,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1073",
@@ -1757,7 +1757,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-11",
     "status": "delivered",
     "last_scan_date": "2026-10-21",
@@ -1773,7 +1772,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1074",
@@ -1781,7 +1781,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-28",
     "status": "delivered",
     "last_scan_date": "2026-11-05",
@@ -1797,7 +1796,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1075",
@@ -1805,7 +1805,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-14",
     "status": "delivered",
     "last_scan_date": "2026-12-20",
@@ -1821,7 +1820,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1076",
@@ -1829,7 +1829,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-11-15",
     "status": "delivered",
     "last_scan_date": "2026-11-19",
@@ -1845,7 +1844,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1077",
@@ -1853,7 +1853,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-14",
     "status": "in_transit",
     "last_scan_date": "2026-10-19",
@@ -1869,7 +1868,8 @@
       "photos": false
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": true
+    "existing_claim": true,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1078",
@@ -1877,7 +1877,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-18",
     "status": "delivered",
     "last_scan_date": "2026-10-24",
@@ -1893,7 +1892,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1079",
@@ -1901,7 +1901,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-31",
     "status": "delivered",
     "last_scan_date": "2026-11-05",
@@ -1917,7 +1916,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1080",
@@ -1925,7 +1925,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-04",
     "status": "delivered",
     "last_scan_date": "2026-11-08",
@@ -1941,7 +1940,8 @@
       "photos": true
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1081",
@@ -1949,7 +1949,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-21",
     "status": "damaged",
     "last_scan_date": "2026-10-27",
@@ -1965,7 +1964,8 @@
       "photos": true
     },
     "seller_note": "Customer sent photos, corner of the box crushed",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1082",
@@ -1973,7 +1973,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-10",
     "status": "in_transit",
     "last_scan_date": "2026-12-13",
@@ -1989,7 +1988,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1083",
@@ -1997,7 +1997,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-12",
     "status": "delivered",
     "last_scan_date": "2026-11-14",
@@ -2013,7 +2012,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1084",
@@ -2021,7 +2021,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-02",
     "status": "delivered",
     "last_scan_date": "2026-12-04",
@@ -2037,7 +2036,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1085",
@@ -2045,7 +2045,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-29",
     "status": "delivered",
     "last_scan_date": "2026-11-03",
@@ -2061,7 +2060,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1086",
@@ -2069,7 +2069,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-10-21",
     "status": "delivered",
     "last_scan_date": "2026-10-22",
@@ -2085,7 +2084,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1087",
@@ -2093,7 +2093,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-02",
     "status": "delivered",
     "last_scan_date": "2026-12-10",
@@ -2109,7 +2108,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1088",
@@ -2117,7 +2117,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-11-12",
     "status": "delivered",
     "last_scan_date": "2026-11-17",
@@ -2133,7 +2132,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1089",
@@ -2141,7 +2141,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-14",
     "status": "in_transit",
     "last_scan_date": "2026-12-20",
@@ -2157,7 +2156,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1090",
@@ -2165,7 +2165,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Priority Mail Express",
-    "destination": "domestic",
     "mailing_date": "2026-12-15",
     "status": "delivered",
     "last_scan_date": "2026-12-24",
@@ -2181,7 +2180,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1091",
@@ -2189,7 +2189,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-19",
     "status": "delivered",
     "last_scan_date": "2026-12-23",
@@ -2205,7 +2204,8 @@
       "photos": true
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1092",
@@ -2213,7 +2213,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "USPS Ground Advantage",
-    "destination": "domestic",
     "mailing_date": "2026-10-29",
     "status": "delivered",
     "last_scan_date": "2026-11-05",
@@ -2229,7 +2228,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1093",
@@ -2237,7 +2237,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-19",
     "status": "damaged",
     "last_scan_date": "2026-10-22",
@@ -2253,7 +2252,8 @@
       "photos": true
     },
     "seller_note": "Box showed up soaked and the mug inside was in pieces",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1094",
@@ -2261,7 +2261,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-07",
     "status": "in_transit",
     "last_scan_date": "2026-11-13",
@@ -2277,7 +2276,8 @@
       "photos": false
     },
     "seller_note": "Tracking still moving",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "military"
   },
   {
     "shipment_id": "SHP-1095",
@@ -2285,7 +2285,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Priority Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-24",
     "status": "lost",
     "last_scan_date": "2026-12-25",
@@ -2301,7 +2300,8 @@
       "photos": false
     },
     "seller_note": "Stuck at a sorting facility since early this month",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1096",
@@ -2309,7 +2309,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-10-17",
     "status": "delivered",
     "last_scan_date": "2026-10-21",
@@ -2325,7 +2324,8 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1097",
@@ -2333,7 +2333,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-12-16",
     "status": "damaged",
     "last_scan_date": "2026-12-25",
@@ -2349,7 +2348,8 @@
       "photos": true
     },
     "seller_note": "Box showed up soaked and the mug inside was in pieces",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1098",
@@ -2357,7 +2357,6 @@
     "seller_id": "seller_a",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-12",
     "status": "delivered",
     "last_scan_date": "2026-11-18",
@@ -2373,7 +2372,8 @@
       "photos": false
     },
     "seller_note": "Customer said thanks!",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   },
   {
     "shipment_id": "SHP-1099",
@@ -2381,7 +2381,6 @@
     "seller_id": "seller_b",
     "carrier": "USPS",
     "service": "Registered Mail",
-    "destination": "domestic",
     "mailing_date": "2026-11-29",
     "status": "delivered",
     "last_scan_date": "2026-11-30",
@@ -2397,6 +2396,7 @@
       "photos": false
     },
     "seller_note": "",
-    "existing_claim": false
+    "existing_claim": false,
+    "destination_type": "domestic"
   }
 ]
