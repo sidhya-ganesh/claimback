@@ -298,3 +298,28 @@ def test_undrafted_claim_with_unknown_destination_has_the_note(days_ago):
 
     assert result["drafted"] is False
     assert "APO/FPO/DPO" in result["note"]
+
+
+def test_unknown_destination_past_domestic_deadline_is_not_called_final():
+    add_shipments(make_shipment("UNKNOWN", days_ago=61, status="lost", destination=None),
+                  make_shipment("DOMESTIC", days_ago=61, status="lost"))
+
+    unknown = tools.check_eligibility("UNKNOWN", SELLER)
+    domestic = tools.check_eligibility("DOMESTIC", SELLER)
+
+    assert unknown["verdict"] == "REFUSE"       # still can't be drafted
+    assert "military" in unknown["next_step"]
+    assert "military" not in domestic["next_step"]
+
+
+@pytest.mark.parametrize("service, last_day", [("Priority Mail", 365), ("Priority Mail Express", 180)])
+def test_unknown_destination_is_final_after_the_military_deadline(service, last_day):
+    add_shipments(
+        make_shipment("OPEN", days_ago=last_day, status="lost", service=service, destination=None),
+        make_shipment("CLOSED", days_ago=last_day + 1, status="lost", service=service, destination=None))
+
+    assert "note" in tools.check_eligibility("OPEN", SELLER)
+    closed = tools.check_eligibility("CLOSED", SELLER)
+    assert closed["verdict"] == "REFUSE"
+    assert "note" not in closed
+    assert "military" not in closed["next_step"]

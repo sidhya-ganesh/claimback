@@ -75,6 +75,9 @@ def check_eligibility(shipment_id, seller_id):
                          "can't be determined. The seller needs to correct it in the shipment record."}
     earliest, latest = _filing_window(s)
     days_left = latest - days_since
+    # a lost package with no destination may still be inside the longer military window
+    unknown_destination = (s["status"] == "lost" and s.get("destination") not in {"domestic", "military"}
+                           and days_since <= _filing_window({**s, "destination": "military"})[1])
 
     if s["status"] not in CLAIMABLE:
         blocking.append({"reason": f"Status is '{s['status']}', not a claimable problem.", "rule": None})
@@ -103,6 +106,10 @@ def check_eligibility(shipment_id, seller_id):
 
     if blocking:
         verdict, next_step = "REFUSE", "Do not file. Explain each blocking reason. Do not ask for documents."
+        if unknown_destination and all(b["rule"] == "1.4" for b in blocking):
+            next_step = ("Do not file yet. Say the domestic deadline has passed, but it may still be possible to file "
+                         "if this went to a military address. Ask the seller to add the destination to the shipment "
+                         "record. Never say this is final or that nothing can be done.")
         missing, max_payout = [], 0.0
     elif wait_days:
         verdict = "WAIT"
@@ -126,7 +133,7 @@ def check_eligibility(shipment_id, seller_id):
     }
     # the destination only changes the answer for lost packages that nothing else rules out
     other_blocks = any(b["rule"] != "1.4" for b in blocking)
-    if s["status"] == "lost" and s.get("destination") not in {"domestic", "military"} and not other_blocks:
+    if unknown_destination and not other_blocks:
         result["note"] = ("I used the domestic filing dates because the shipment record doesn't give a destination type. "
                           "Lost packages sent to a military address (APO/FPO/DPO) have a later start date and a "
                           "longer deadline [1.4]. If this was one, add that to the shipment record and check again.")
