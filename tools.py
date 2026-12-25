@@ -38,8 +38,15 @@ def check_eligibility(shipment_id, seller_id):
     if s is None:
         return {"found": False, "message": f"No shipment '{shipment_id}' found for this seller."}
 
+    try:
+        mailed = date.fromisoformat(s.get("mailing_date"))
+    except (TypeError, ValueError):                # absent, empty, or not a real date
+        return {"found": True, "shipment_id": s["shipment_id"],
+                "error": "mailing_date is missing or invalid, so eligibility and the filing deadline "
+                         "can't be determined. Ask the seller for the mailing date."}
+
     blocking, missing = [], []
-    days_since = (TODAY - date.fromisoformat(s["mailing_date"])).days
+    days_since = (TODAY - mailed).days
     days_left = 60 - days_since
 
     if s["status"] not in CLAIMABLE:
@@ -99,7 +106,8 @@ def check_all_problem_shipments(seller_id):
     results = [check_eligibility(item["shipment_id"], seller_id)
                for item in list_problem_shipments(seller_id)["shipments"]]
     order = {"ASK_SELLER": 0, "FILE": 1, "WAIT": 2, "REFUSE": 3}
-    results.sort(key=lambda r: (order[r["verdict"]], r["days_left_to_file"]))
+    # errors have no verdict or deadline; list them first because the seller has to act
+    results.sort(key=lambda r: (-1, 0) if "error" in r else (order[r["verdict"]], r["days_left_to_file"]))
     return {"count": len(results), "results": results}
 
 def search_rules(query):
@@ -124,6 +132,8 @@ def draft_claim(shipment_id, seller_id):
     check = check_eligibility(shipment_id, seller_id)
     if not check.get("found"):
         return check
+    if "error" in check:
+        return {"drafted": False, "message": f"{shipment_id} can't be drafted: {check['error']}"}
     if check["verdict"] != "FILE":
         return {"drafted": False, "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
 
@@ -159,4 +169,4 @@ def approve_claim(shipment_id, seller_id):
 
 if __name__ == "__main__":
     for r in check_all_problem_shipments("seller_b")["results"]:
-        print(f"{r['shipment_id']}  {r['verdict']:<11} {r['next_step']}")
+        print(f"{r['shipment_id']}  {r.get('verdict', 'ERROR'):<11} {r.get('next_step') or r['error']}")
