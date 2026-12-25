@@ -165,7 +165,11 @@ def draft_claim(shipment_id, seller_id):
     if "error" in check:
         return {"drafted": False, "message": f"{shipment_id} can't be drafted: {check['error']}"}
     if check["verdict"] != "FILE":
-        return {"drafted": False, "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
+        result = {"drafted": False, "shipment_id": check["shipment_id"],
+                  "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
+        if "note" in check:
+            result["note"] = check["note"]
+        return result
 
     shipment_id = check["shipment_id"]             # the stored ID, without stray spaces
     claims = _load_claims()
@@ -183,6 +187,8 @@ def draft_claim(shipment_id, seller_id):
         "status": "pending_approval",            # only a person can change this
         "created": today().isoformat(),
     }
+    if "note" in check:
+        claim["note"] = check["note"]            # saved, so whoever approves the draft sees it
     claims[shipment_id] = claim
     _save_claims(claims)
     return {"drafted": True, "claim": claim}

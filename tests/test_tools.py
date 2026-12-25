@@ -274,3 +274,27 @@ def test_unknown_destination_is_not_flagged_when_it_cannot_matter():
 
     assert "note" not in tools.check_eligibility("DAMAGED", SELLER)
     assert "note" not in tools.check_eligibility("UNINSURED", SELLER)
+
+
+def test_draft_with_unknown_destination_saves_the_note():
+    add_shipments(make_shipment("UNKNOWN", status="lost", destination=None),
+                  make_shipment("DOMESTIC", status="lost"))
+
+    result = tools.draft_claim("UNKNOWN", SELLER)
+    tools.draft_claim("DOMESTIC", SELLER)
+
+    assert result["drafted"] is True
+    saved = tools._load_claims()
+    assert "APO/FPO/DPO" in saved["UNKNOWN"]["note"]
+    assert saved["UNKNOWN"]["status"] == "pending_approval"
+    assert "note" not in saved["DOMESTIC"]
+
+
+@pytest.mark.parametrize("days_ago", [5, 61])           # too early, too late
+def test_undrafted_claim_with_unknown_destination_has_the_note(days_ago):
+    add_shipments(make_shipment("UNKNOWN", days_ago=days_ago, status="lost", destination=None))
+
+    result = tools.draft_claim("UNKNOWN", SELLER)
+
+    assert result["drafted"] is False
+    assert "APO/FPO/DPO" in result["note"]

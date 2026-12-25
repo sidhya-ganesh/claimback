@@ -64,3 +64,12 @@ def test_blank_model_reply_is_never_returned(run, blank):
     answer, _, _ = run({"count": 0, "results": []}, blank)
 
     assert answer == agent.INCOMPLETE
+
+
+def test_note_on_a_draft_is_shown(run):
+    claim = {"shipment_id": "A", "note": "Check the destination."}
+
+    answer, sent_to_model, _ = run({"drafted": True, "claim": claim}, "Drafted.")
+
+    assert answer == "Drafted.\n\nNote for A: Check the destination."
+    assert "note" not in sent_to_model

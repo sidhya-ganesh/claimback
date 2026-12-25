@@ -95,7 +95,7 @@ def log_event(seller_id, tool, args, result):
 
 def take_notes(result, notes):
     """Move notes out of a tool result into notes. The code shows them, so the model can't leave them out."""
-    checks = result.get("results", [result])
+    checks = result.get("results", [result, result.get("claim")])
     for c in checks:
         if isinstance(c, dict) and "note" in c:
             notes[c["shipment_id"]] = c.pop("note")
