@@ -23,7 +23,7 @@ SELLER = "seller_test"
 @pytest.fixture(autouse=True)
 def isolated_tools(monkeypatch, tmp_path):
     """Fixed date, no shipments, and a temporary claims file for each test."""
-    monkeypatch.setattr(tools, "TODAY", TODAY)
+    monkeypatch.setenv("CLAIMBACK_TODAY", TODAY.isoformat())
     monkeypatch.setattr(tools, "SHIPMENTS", {})
     monkeypatch.setattr(tools, "CLAIMS_FILE", str(tmp_path / "claims.json"))
 
@@ -151,3 +151,71 @@ def test_lost_mailed_10_days_ago_must_wait():
 
     assert result["verdict"] == "WAIT"
     assert result["wait_days"] == 5             # 15-day minimum
+
+
+# Exact cutoffs from rule 1.4
+@pytest.mark.parametrize("status, service, days_ago, verdict", [
+    ("damaged", "Priority Mail", 60, "FILE"),           # last day to file
+    ("lost", "Priority Mail", 60, "FILE"),
+    ("lost", "Priority Mail", 61, "REFUSE"),
+    ("lost", "Priority Mail", 14, "WAIT"),
+    ("lost", "Priority Mail", 15, "FILE"),              # first day to file
+    ("lost", "Priority Mail Express", 6, "WAIT"),
+    ("lost", "Priority Mail Express", 7, "FILE"),       # Express has a 7-day minimum
+    ("damaged", "Priority Mail", 0, "FILE"),            # damage has no minimum
+])
+def test_filing_window_cutoffs(status, service, days_ago, verdict):
+    add_shipments(make_shipment("EDGE", days_ago=days_ago, status=status, service=service))
+
+    result = tools.check_eligibility("EDGE", SELLER)
+
+    assert result["verdict"] == verdict
+    assert result["days_left_to_file"] == max(60 - days_ago, 0)
+
+
+def test_future_mailing_date_returns_clear_error():
+    add_shipments(make_shipment("FUTURE", days_ago=-1))
+
+    result = tools.check_eligibility("FUTURE", SELLER)
+
+    assert "mailing_date" in result["error"]
+    assert "future" in result["error"]
+    assert "verdict" not in result
+
+
+# The current date
+def test_today_is_the_real_date_without_an_override(monkeypatch):
+    monkeypatch.delenv("CLAIMBACK_TODAY")
+    before = date.today()
+
+    result = tools.today()
+
+    assert before <= result <= date.today()
+
+
+def test_date_is_read_at_each_check(monkeypatch):
+    add_shipments(make_shipment("AGING", days_ago=60))
+    assert tools.check_eligibility("AGING", SELLER)["verdict"] == "FILE"
+
+    monkeypatch.setenv("CLAIMBACK_TODAY", (TODAY + timedelta(days=1)).isoformat())
+
+    assert tools.check_eligibility("AGING", SELLER)["verdict"] == "REFUSE"
+
+
+def test_invalid_date_override_is_an_error(monkeypatch):
+    monkeypatch.setenv("CLAIMBACK_TODAY", "12/25/2026")
+
+    with pytest.raises(ValueError, match="CLAIMBACK_TODAY"):
+        tools.today()
+
+
+# Extra spaces around an ID must not crash drafting or create a second draft
+def test_spaces_around_id_do_not_crash_or_duplicate_a_draft():
+    add_shipments(make_shipment("TEST-1"))
+
+    first = tools.draft_claim(" TEST-1 ", SELLER)
+    second = tools.draft_claim("TEST-1", SELLER)
+
+    assert first["drafted"] is True
+    assert second["drafted"] is False
+    assert list(tools._load_claims()) == ["TEST-1"]
