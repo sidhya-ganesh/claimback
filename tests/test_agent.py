@@ -4,11 +4,13 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+import groq
+import httpx
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-with patch.dict(sys.modules, {"groq": MagicMock(), "tools": MagicMock(), "dotenv": MagicMock()}):
+with patch.dict(sys.modules, {"tools": MagicMock(), "dotenv": MagicMock()}), patch("groq.Groq"):
     import agent
 
 
@@ -39,3 +41,21 @@ def test_blank_model_reply_is_never_returned(run, blank):
     answer = run({"count": 0, "results": []}, blank)
 
     assert answer == agent.INCOMPLETE
+
+
+REQUEST = httpx.Request("POST", "https://groq.test")
+
+
+@pytest.mark.parametrize("error, expected", [
+    (groq.RateLimitError("limit", response=httpx.Response(429, request=REQUEST), body=None), agent.RATE_LIMITED),
+    (groq.InternalServerError("down", response=httpx.Response(500, request=REQUEST), body=None), agent.UNAVAILABLE),
+    (groq.APITimeoutError(request=REQUEST), agent.UNAVAILABLE),
+])
+@pytest.mark.parametrize("after_tool_call", [False, True])
+def test_groq_errors_return_a_clear_message(monkeypatch, error, expected, after_tool_call):
+    replies = [message(tool="check_all_problem_shipments")] if after_tool_call else []
+    monkeypatch.setattr(agent.client.chat.completions, "create", MagicMock(side_effect=replies + [error]))
+    monkeypatch.setattr(agent, "dispatch", lambda *args: {"count": 0, "results": []})
+    monkeypatch.setattr(agent, "log_event", MagicMock())
+
+    assert agent.run_agent("question", "seller_test") == expected

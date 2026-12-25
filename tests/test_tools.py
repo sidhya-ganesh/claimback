@@ -288,3 +288,41 @@ def test_missing_destination_type_is_treated_as_domestic():
     add_shipments(shipment)
 
     assert tools.check_eligibility("IMPORTED", SELLER)["verdict"] == "REFUSE"
+
+
+# Approval rechecks eligibility
+def test_eligible_draft_can_be_approved():
+    add_shipments(make_shipment("TEST-1"))
+    tools.draft_claim("TEST-1", SELLER)
+
+    assert tools.approve_claim("TEST-1", SELLER)["approved"] is True
+    assert tools._load_claims()["TEST-1"]["status"] == "approved"
+
+
+def test_draft_cannot_be_approved_after_the_deadline(monkeypatch):
+    add_shipments(make_shipment("TEST-1", days_ago=60))
+    tools.draft_claim("TEST-1", SELLER)
+    monkeypatch.setenv("CLAIMBACK_TODAY", (TODAY + timedelta(days=1)).isoformat())
+
+    result = tools.approve_claim("TEST-1", SELLER)
+
+    assert result["approved"] is False
+    assert "60-day" in result["message"]
+    assert tools._load_claims()["TEST-1"]["status"] == "pending_approval"
+
+
+@pytest.mark.parametrize("change, reason", [
+    ({"existing_claim": True}, "already exists"),
+    ({"mailing_date": None}, "mailing_date"),
+    ({"documents": {"mailing_receipt": True, "proof_of_value": False, "packaging_kept": True}}, "proof of value"),
+])
+def test_draft_cannot_be_approved_if_the_shipment_changed(change, reason):
+    add_shipments(make_shipment("TEST-1"))
+    tools.draft_claim("TEST-1", SELLER)
+    tools.SHIPMENTS["TEST-1"].update(change)
+
+    result = tools.approve_claim("TEST-1", SELLER)
+
+    assert result["approved"] is False
+    assert reason in result["message"]
+    assert tools._load_claims()["TEST-1"]["status"] == "pending_approval"
