@@ -26,3 +26,13 @@ See PRODUCT.md for users, guardrails, and metrics.
 - Every new function or bug fix gets a test.
 - Run the eval only when a change could affect answers (Groq has a daily limit).
 - Conventional commit messages: feat:, fix:, test:, docs:
+
+## Spec for the 4 Bug Tests
+Test 1 (no duplicates): calling draft_claim twice on the same eligible shipment
+  creates only one draft; the second call says a draft already exists.
+Test 2 (counts what changed): check_all_problem_shipments returns a count equal
+  to the number of problem shipments, not all shipments.
+Test 3 (missing input): a shipment missing its mailing_date returns a clear error,
+  not a crash or a guessed deadline.
+Test 4 (right date): a damaged shipment mailed 61 days ago is REFUSE (past 60 days
+  from mailing), and a lost package mailed 10 days ago is WAIT (15-day minimum).
