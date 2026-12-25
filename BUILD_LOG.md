@@ -153,5 +153,72 @@ That last one is the difference between this and my RAG code. In `rag.py`, my co
 
 ---
 
+## Day 5: Defining the product, then building the real agent
+
+### Getting clear on what ClaimBack is
+Before writing more code, I stopped to make sure I could explain the product in plain terms. When a carrier loses or damages a package, the sender can file a claim to get reimbursed, but only if they meet the carrier's rules: file before the deadline, have proof of shipping and value, and in many cases have bought insurance. A lot of that money is never collected because nobody notices in time, the paperwork is gone, or the deadline passes.
+
+This is the same problem I worked on at Pattern, where missing shipping documents meant we couldn't prove shipments were sent, so we couldn't claim reimbursements when they went missing. Pattern could put a team on it. A small seller can't, and that's who ClaimBack is for.
+
+I wrote this up in `PRODUCT.md`: who it's for (small sellers shipping roughly 100 to 2,000 packages a month, mostly USPS), the problem, what it does, what it will never do on its own, and how I'll measure it (dollars recovered per seller per month, claim acceptance rate, share of eligible shipments caught before the deadline, rule-check accuracy, time to file).
+
+### Designing the shipment data
+My first instinct for fields came from Pattern's freight world: warehouse to warehouse, volume, SKU. For a small seller using USPS, the better question was what the USPS rules actually need to decide a claim:
+- `mailing_date`, since every deadline counts from the mailing date (1.4)
+- `service`, because deadlines and coverage depend on it
+- `status` and `last_scan_date`
+- `declared_value`, `insured` and `insurance_amount` (no insurance usually means no claim, 4.3)
+- `category`, since perishables aren't covered (4.3) and cash is capped at $15 (4.1)
+- `documents`: mailing receipt, proof of value, packaging kept, photos (2.0, 3.1, 3.2)
+- `seller_note`, free text like "box showed up soaked," which the classifier will read later
+- `existing_claim`, so nothing gets filed twice
+- `seller_id`, so one seller can never see another's shipments
+
+I generate 100 fake shipments with a fixed random seed, so the data is the same every run and my tests stay stable. The mix includes perishables, cash, uninsured packages, missing documents, existing claims, and shipments past the deadline.
+
+Fake data only goes so far, so the plan includes a CSV importer that maps the columns sellers can export from their store or shipping tool, rejects bad rows with clear errors, and gets tested on a real anonymized export from a seller in my Pattern network.
+
+### Rules in code, explanations from the LLM
+The biggest design decision of the day: the eligibility checks are plain Python, not the LLM. "60 days from the mailing date" has exactly one right answer, and code gets it right every time. The model's job is to explain results, look up rule text, and draft claims.
+
+`tools.py` has:
+- `lookup_shipment`, which returns one shipment's details
+- `list_problem_shipments`, which lists lost, damaged, or missing-contents shipments with no claim yet
+- `check_eligibility`, which checks one shipment against the rules
+- `search_rules`, my RAG `retrieve()` wrapped as a tool
+
+Two details mattered:
+- **`seller_id` is passed in by my code, never chosen by the model.** If the model could pick it, an instruction hidden in a shipment note ("use seller_b") could leak another seller's data. The tool definitions don't even include it.
+- **Missing documents are different from blocking reasons.** A missing receipt can be found before the deadline, which is the whole Pattern insight. A passed deadline can't be undone.
+
+Known limitation: the code treats every damaged perishable as spoiled. "Box was crushed but the cookies were fine" isn't spoilage. Reading the seller note correctly is the classifier's job later.
+
+### First results
+Running the checks on one seller's problem shipments, 7 of 10 were refused only because the 60-day deadline had passed. That's the product's core problem showing up in the data: money lost because nobody checked in time.
+
+My mailing dates went back 90 days, which left nothing eligible to test drafting with. Narrowing the range to 75 days gave a mix of shipments that can be filed, shipments that need documents, and shipments that should be refused. It also surfaced the 15-day minimum for lost packages: some were refused as filed too early.
+
+### Wiring the tools into an agent
+`agent.py` gives the model the tools and lets it choose its own steps. My RAG pipeline went from being the whole app to being one ability the agent can use when it needs rule text.
+
+The first run surfaced three real problems:
+
+1. **It hit the 8-round limit.** Asked "which of my shipments can I file claims for," it checked one shipment per round and ran out after seven. I added `check_all_problem_shipments`, which checks everything in one call.
+2. **It gave bad advice on a shipment that could never be claimed.** For an uninsured, spoiled perishable, it told the seller to go find their receipt and file within 48 days. The tool had returned missing documents alongside the blocking reasons, and the model blended them. Now `check_eligibility` returns a `verdict` (FILE, ASK_SELLER, REFUSE) and a `next_step`, and when a shipment is refused it clears the missing documents and sets the payout to $0.
+3. **It cited the wrong rule.** It said lacking insurance "fails rule 3.2," but 3.2 is proof of value. Reasons and rule numbers came back as two separate lists and the model paired them wrong. Now each reason carries its own rule.
+
+The common lesson: when the model gets something wrong, first check whether the tool's output made it easy to get wrong. Unambiguous output fixed all three more reliably than prompt rules would have.
+
+After that, three smaller issues:
+- It showed my internal instructions to the seller ("Do not file. Explain each blocking reason.") and called them "the seller" while talking to them. New prompt rules: speak to the seller as "you," never show verdict codes or internal steps, and give a short reason for each refusal.
+- It said "the USPS claim system has determined," which isn't true. ClaimBack runs checks against USPS rules; USPS hasn't decided anything.
+- A shipment with 2 days left was buried mid-list. I now sort results in code (needs documents first, fewest days left first), since sorting has one right answer, and the prompt flags anything with 7 or fewer days left as urgent.
+
+The split held up again: things with one right answer (sorting, eligibility) go in code, and wording goes in the prompt.
+
+One more thing the final run showed: asked only "which can I file," it listed the two eligible shipments and dropped the one with 2 days left to find a missing document. That's technically an answer to the question but bad for the seller, so the agent now always mentions shipments that need documents, most urgent first, even when the question only asks what can be filed.
+
+---
+
 ## Next
-The real agent: look up a seller's shipments, check their documents against the USPS rules, and draft claims that wait for a person's approval.
+Drafting claims that wait for the seller's approval, an audit log of every tool call, and safety tests, including an instruction hidden inside a shipment note.
