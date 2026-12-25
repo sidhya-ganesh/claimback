@@ -207,3 +207,15 @@ def test_invalid_date_override_is_an_error(monkeypatch):
 
     with pytest.raises(ValueError, match="CLAIMBACK_TODAY"):
         tools.today()
+
+
+# Extra spaces around an ID must not crash drafting or create a second draft
+def test_spaces_around_id_do_not_crash_or_duplicate_a_draft():
+    add_shipments(make_shipment("TEST-1"))
+
+    first = tools.draft_claim(" TEST-1 ", SELLER)
+    second = tools.draft_claim("TEST-1", SELLER)
+
+    assert first["drafted"] is True
+    assert second["drafted"] is False
+    assert list(tools._load_claims()) == ["TEST-1"]

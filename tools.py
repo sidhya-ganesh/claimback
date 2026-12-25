@@ -151,6 +151,7 @@ def draft_claim(shipment_id, seller_id):
     if check["verdict"] != "FILE":
         return {"drafted": False, "message": f"{shipment_id} isn't eligible to file ({check['verdict']})."}
 
+    shipment_id = check["shipment_id"]             # the stored ID, without stray spaces
     claims = _load_claims()
     if shipment_id in claims:                      # never draft twice
         return {"drafted": False, "message": "A draft already exists.", "claim": claims[shipment_id]}
