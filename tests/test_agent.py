@@ -9,8 +9,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-with patch.dict(sys.modules, {"groq": MagicMock(), "tools": MagicMock()}):
+with patch.dict(sys.modules, {"groq": MagicMock(), "tools": MagicMock(), "dotenv": MagicMock()}):
     import agent
+
+
+@pytest.fixture(autouse=True)
+def fixed_date(monkeypatch):
+    monkeypatch.setenv("CLAIMBACK_TODAY", "2026-12-25")
 
 
 def message(content=None, tool=None):

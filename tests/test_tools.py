@@ -4,7 +4,7 @@ import sys
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import mock_open, patch
+from unittest.mock import MagicMock, mock_open, patch
 
 import pytest
 
@@ -12,7 +12,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 # Importing tools.py loads data/shipments.json and rag (Groq + ChromaDB).
 # Stub both so these tests need no data files, API key, or network.
-with patch.dict(sys.modules, {"rag": SimpleNamespace(retrieve=None)}), \
+# Stub dotenv too, so the tests never read the real .env.
+dotenv = MagicMock()
+with patch.dict(sys.modules, {"rag": SimpleNamespace(retrieve=None), "dotenv": dotenv}), \
         patch("builtins.open", mock_open(read_data="[]")):
     import tools
 
@@ -185,13 +187,20 @@ def test_future_mailing_date_returns_clear_error():
 
 
 # The current date
-def test_today_is_the_real_date_without_an_override(monkeypatch):
-    monkeypatch.delenv("CLAIMBACK_TODAY")
-    before = date.today()
+def test_tools_loads_env_file_itself():
+    dotenv.load_dotenv.assert_called_once_with()
 
-    result = tools.today()
 
-    assert before <= result <= date.today()
+def test_today_uses_the_system_date_without_an_override(monkeypatch):
+    class FakeDate(date):
+        @classmethod
+        def today(cls):
+            return cls(2030, 1, 2)
+
+    monkeypatch.setattr(tools, "date", FakeDate)
+    monkeypatch.setenv("CLAIMBACK_TODAY", "")       # empty means no override
+
+    assert tools.today() == date(2030, 1, 2)
 
 
 def test_date_is_read_at_each_check(monkeypatch):
@@ -203,11 +212,14 @@ def test_date_is_read_at_each_check(monkeypatch):
     assert tools.check_eligibility("AGING", SELLER)["verdict"] == "REFUSE"
 
 
-def test_invalid_date_override_is_an_error(monkeypatch):
-    monkeypatch.setenv("CLAIMBACK_TODAY", "12/25/2026")
+@pytest.mark.parametrize("bad_date", ["12/25/2026", "2026-02-30", "tomorrow"])
+def test_invalid_date_override_gives_a_clear_error(monkeypatch, bad_date):
+    monkeypatch.setenv("CLAIMBACK_TODAY", bad_date)
 
-    with pytest.raises(ValueError, match="CLAIMBACK_TODAY"):
+    with pytest.raises(ValueError) as error:
         tools.today()
+
+    assert str(error.value) == f"CLAIMBACK_TODAY must be YYYY-MM-DD, got '{bad_date}'."
 
 
 # Extra spaces around an ID must not crash drafting or create a second draft

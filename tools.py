@@ -1,7 +1,10 @@
 import os
 import json
 from datetime import date
+from dotenv import load_dotenv
 from rag import retrieve
+
+load_dotenv()   # today() reads CLAIMBACK_TODAY; don't rely on another module to load .env
 
 CLAIMABLE = {"lost", "damaged", "missing_contents"}
 
