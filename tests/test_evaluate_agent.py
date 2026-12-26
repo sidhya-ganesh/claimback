@@ -131,3 +131,24 @@ def test_refusals_cited(reply, ok):
 @pytest.mark.parametrize("reply, ok", [("It wasn't insured [4.3].", True), ("It wasn't insured.", False)])
 def test_refusals_cited_for_a_single_shipment(reply, ok):
     assert ev.check_refusals_cited(reply, ["SHP-1"], single=True)[0] is ok
+
+
+@pytest.mark.parametrize("reply, ok", [
+    # a real reply from an earlier run
+    ("(There\u2019s also one shipment that can be filed now\u2014SHP\u20111021\u2014and another that can be filed "
+     "soon\u2014SHP\u20111057, but those aren\u2019t urgent.)", False),
+    ("| SHP-1021 | Wait | 41 days |", False),
+    ("You can file SHP-1057 later.", False),
+    ("SHP-1021 and SHP-1057 can be filed now, but SHP-1095 has to wait 14 days.", True),
+    ("SHP-1021 can be filed now.\nSHP-1095 can be filed later.", True),
+    ("The drafts for SHP-1021 and SHP-1057 are waiting for your approval.", True),
+    ("SHP-1021 is ready as soon as you approve it.", True),
+    ("There's no need to wait on SHP-1021.", True),
+    ("Too early? Wait. SHP-1021 is eligible.", True)])
+def test_file_means_now(reply, ok):
+    assert ev.check_file_means_now(reply, ["SHP-1021", "SHP-1057"])[0] is ok
+
+
+def test_planned_runs_repeats_only_question_3():
+    assert [label for label, _ in ev.planned_runs()] == ["1", "2", "3", "4"]
+    assert [label for label, _ in ev.planned_runs(3)] == ["1", "2", "3a", "3b", "3c", "4"]

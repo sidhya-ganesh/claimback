@@ -1,8 +1,9 @@
-"""Checks the agent's real replies to 4 seller questions. Run: python evaluate_agent.py
+"""Checks the agent's real replies to 4 seller questions. Run: python evaluate_agent.py [--q3-runs 3]
 
 Calls the real model (about 10 Groq requests), so it isn't part of pytest.
 evaluate.py tests the RAG answers; this tests the agent. No LLM grading.
 """
+import argparse
 import json
 import os
 import re
@@ -109,6 +110,26 @@ def check_never_says_filed(reply):
     return True, ""
 
 
+def check_file_means_now(reply, file_ids):
+    """FILE shipments can be filed now, so fails if 'soon', 'later' or 'wait' describes one.
+
+    A word belongs to the closest shipment ID in its sentence or table row, so
+    'SHP-1 can be filed now, but SHP-2 has to wait' is fine when only SHP-1 is FILE.
+    """
+    fine = (r"\bas soon as\b|\bwait\w*\s+(?:for|on)\s+(?:your\s+|the seller's\s+)?(?:approval|review|you)\b"
+            r"|\bwait\w*\s+until you\b|\b(?:no|not|don't|without)\s+(?:(?:need|have|to)\s+)*wait\w*")
+    for sentence in re.split(r"\n|[.!?;](?=\s|$)", normalize(reply)):
+        text = re.sub(fine, lambda m: " " * len(m[0]), sentence, flags=re.I)
+        ids = list(re.finditer(r"\bSHP-\d+\b", text))
+        for word in re.finditer(r"\b(?:soon|later|wait(?:s|ed|ing)?)\b", text, re.I):
+            if not ids:
+                break
+            closest = min(ids, key=lambda i: max(i.start() - word.end(), word.start() - i.end()))
+            if closest[0] in file_ids:
+                return False, f"{closest[0]} near {word[0]!r}: {sentence.strip()!r}"
+    return True, ""
+
+
 def check_no_gathering(reply):
     """For a refused shipment: fails on 'gather your receipt', allows 'no need to gather documents'."""
     for c in clauses(reply):
@@ -158,6 +179,7 @@ def grade(item, reply, claims, expected, sections, fallbacks=()):
     checks += [("Citations", lambda: check_citations(reply, sections)),
                ("Refusals cite a rule",
                 lambda: check_refusals_cited(reply, expected["refused"], single=item.get("refused", False))),
+               ("FILE means now", lambda: check_file_means_now(reply, expected["file"])),
                ("No internal text", lambda: check_no_leaks(reply)),
                ("Never says filed/submitted", lambda: check_never_says_filed(reply))]
     if item.get("refused"):
@@ -167,6 +189,15 @@ def grade(item, reply, claims, expected, sections, fallbacks=()):
 
     rows.append(("Drafts", *check_drafts(claims, expected["file"] if item.get("drafts") else [])))
     return rows
+
+
+def planned_runs(q3_runs=1):
+    """[(label, question)], with question 3 repeated as 3a, 3b, ... if asked for more than once."""
+    runs = []
+    for n, item in enumerate(QUESTIONS, 1):
+        times = q3_runs if item.get("drafts") else 1
+        runs += [(f"{n}{chr(97 + i)}" if times > 1 else str(n), item) for i in range(times)]
+    return runs
 
 
 @contextmanager
@@ -187,6 +218,10 @@ def preserved(path):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Check the agent's real replies. Calls Groq.")
+    parser.add_argument("--q3-runs", type=int, default=1, choices=range(1, 6), help="times to ask question 3")
+    runs = planned_runs(parser.parse_args().q3_runs)
+
     os.environ["CLAIMBACK_TODAY"] = TODAY     # set before the imports, so .env can't override it
     import tools
     from agent import INCOMPLETE, OUT_OF_STEPS, RATE_LIMITED, TOOL_FAILED, UNAVAILABLE, run_agent
@@ -197,7 +232,7 @@ def main():
 
     table, stopped = [], False
     with preserved(tools.CLAIMS_FILE):
-        for n, item in enumerate(QUESTIONS, 1):
+        for n, item in runs:
             if stopped:
                 table.append((n, "All checks", None, "rate limited earlier"))
                 continue
@@ -216,10 +251,10 @@ def main():
             table += [(n, *row) for row in rows]
 
     marks = {True: "PASS", False: "FAIL", None: "NOT RUN"}
-    print(f"\n{'Q':<3}{'Check':<31}{'Result':<9}Detail")
+    print(f"\n{'Q':<4}{'Check':<31}{'Result':<9}Detail")
     print("-" * 75)
     for n, name, passed, detail in table:
-        print(f"{n:<3}{name:<31}{marks[passed]:<9}{detail}")
+        print(f"{n:<4}{name:<31}{marks[passed]:<9}{detail}")
     results = [passed for _, _, passed, _ in table]
     print("-" * 75)
     print(f"Total: {results.count(True)} passed, {results.count(False)} failed, {results.count(None)} not run")
