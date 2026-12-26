@@ -112,3 +112,20 @@ def test_other_bad_requests_are_not_retried(script):
 
     assert answer == agent.UNAVAILABLE
     assert create.call_count == 1
+
+
+# Citations
+@pytest.mark.parametrize("reply, expected", [
+    ("Not insured (4.3).", "Not insured [4.3]."),
+    ("File online (1.5.1).", "File online [1.5.1]."),
+    ("Too late 【1.4】 and (4.3)", "Too late [1.4] and [4.3]"),
+    ("Already right [4.3]", "Already right [4.3]"),
+])
+def test_citations_use_square_brackets(script, reply, expected):
+    assert script(message(reply))[0] == expected
+
+
+@pytest.mark.parametrize("reply", [
+    "(receipt or invoice)", "($4.30)", "(180.47)", "(4.3 lbs)", "(14 days)", "(2)", "(SHP-1006)", "(1.2.3.4)"])
+def test_other_parentheses_are_left_alone(script, reply):
+    assert script(message(reply))[0] == reply

@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from datetime import datetime
 from dotenv import load_dotenv
 from groq import APIError, BadRequestError, Groq, RateLimitError
@@ -97,6 +98,12 @@ def log_event(seller_id, tool, args, result):
             "seller_id": seller_id, "tool": tool, "args": args, "result": result,
         }) + "\n")
 
+def fix_citations(text):
+    """Puts citations in [4.3] form. The rules' section numbers are single digits, like 4.3 or 1.5.1."""
+    text = text.replace("【", "[").replace("】", "]")
+    return re.sub(r"\((\d\.\d(?:\.\d)?)\)", r"[\1]", text)
+
+
 def rejected_tool_call(error):
     """Groq's explanation if it rejected the model's tool call, or None for any other error."""
     if not isinstance(error, BadRequestError):
@@ -137,7 +144,7 @@ def run_agent(question, seller_id):
         if not msg.tool_calls:
             if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
                 return INCOMPLETE
-            return msg.content.replace("【", "[").replace("】", "]")
+            return fix_citations(msg.content)
 
         messages.append(msg)
         unknown_tool = False
