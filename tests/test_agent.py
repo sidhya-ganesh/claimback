@@ -122,6 +122,7 @@ def test_other_bad_requests_are_not_retried(script):
     ("File online (1.5.1).", "File online [1.5.1]."),
     ("Too late 【1.4】 and (4.3)", "Too late [1.4] and [4.3]"),
     ("Already right [4.3]", "Already right [4.3]"),
+    ("Special spaces (rule\u00a03.1) (rule\u202f4.3)", "Special spaces [3.1] [4.3]"),
     ("Find the receipt (rule 3.1) or (Rule 1.5.1)", "Find the receipt [3.1] or [1.5.1]"),
 ])
 def test_citations_use_square_brackets(script, reply, expected):
