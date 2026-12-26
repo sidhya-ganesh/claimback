@@ -1,10 +1,11 @@
 import json
 import os
-from datetime import datetime
+import re
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
-from groq import APIError, Groq, RateLimitError
+from groq import APIError, BadRequestError, Groq, RateLimitError
 from tools import (draft_claim,list_problem_shipments, lookup_shipment, check_eligibility,
-                   check_all_problem_shipments, search_rules)
+                   check_all_problem_shipments, search_rules, today)
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-20b"
@@ -12,6 +13,7 @@ MAX_TOOL_ROUNDS = 8
 INCOMPLETE = "I couldn't finish checking these shipments. Please review them manually."
 RATE_LIMITED = "I've hit my usage limit, so I couldn't finish. Please try again later."
 UNAVAILABLE = "I couldn't reach the AI service, so I couldn't finish. Please try again later."
+TOOL_FAILED = "Something went wrong checking your shipments. Please try again."
 
 SYSTEM = """You help small online sellers find USPS shipments they may be owed money for.
 Rules you must follow:
@@ -71,6 +73,8 @@ TOOLS = [
                        "properties": {"query": {"type": "string"}},
                        "required": ["query"]}}},
 ]
+TOOL_NAMES = [t["function"]["name"] for t in TOOLS]
+OVERVIEW_TOOLS = {"check_all_problem_shipments", "list_problem_shipments"}   # used for general questions
 
 
 def dispatch(name, args, seller_id):
@@ -95,31 +99,145 @@ def log_event(seller_id, tool, args, result):
             "seller_id": seller_id, "tool": tool, "args": args, "result": result,
         }) + "\n")
 
+# A section number like 3.2 or 1.5.1, but not a measurement like 4.3 lbs or 2.5%
+SECTION = r"\d\.\d(?:\.\d)?(?![\w%]|\.\d|\s*(?:lbs?|pounds?|oz|ounces?|kg|days?|hours?|miles?|percent)\b)"
+JOINER = r"\s*(?:,\s*(?:and\b|or\b)?|and\b|or\b|&|/)\s*"
+# what can introduce a citation: "rule", "section", "(" or a dash (but not a hyphen inside a word or range)
+LEAD = r"(?:\b(?:rules?|sections?|sec\.)|§|\(|(?<!\w)-|(?<!\d)[\u2012-\u2015])[\s:*]*"
+
+
+def fix_citations(text):
+    """Puts cited section numbers in [3.2] form, however the model introduced them."""
+    text = text.replace("【", "[").replace("】", "]")
+    text = re.sub(rf"\[[^\]]*\]|({LEAD})({SECTION}(?:{JOINER}{SECTION})*)",      # skip anything already in [ ]
+                  lambda m: m[1] + re.sub(rf"({SECTION})", r"[\1]", m[2]) if m[1] else m[0],
+                  text, flags=re.I)
+    cited = r"\[\d\.\d(?:\.\d)?\]"                 # then drop parentheses around citations: ([4.3]) or (rule [4.3])
+    return re.sub(rf"\((?:(?:rules?|sections?|sec\.|§)\s*)?({cited}(?:{JOINER}{cited})*)\)", r"\1", text, flags=re.I)
+
+
+def plain_hyphens(text):
+    return re.sub("[\u2010-\u2015\u2212]", "-", text)         # the model often writes IDs with special hyphens
+
+
+def cites_rule_for(text, shipment_id):
+    """True if there's a [x.x] on a line with this ID, or after it and before the next shipment."""
+    sid = rf"\b{re.escape(shipment_id)}\b"
+    parts = re.findall(rf"(?m)^.*{sid}.*$", text) + re.findall(rf"(?s){sid}.*?(?=SHP-\d|\Z)", text)
+    return any(re.search(r"\[\d\.\d(?:\.\d)?\]", part) for part in parts)
+
+
+def add_refusal_rules(reply, refused, overview):
+    """Adds the reasons and rules for refused shipments the reply explains without citing a rule."""
+    plain = plain_hyphens(reply)
+    lines = []
+    for sid, r in refused.items():
+        reasons = [f"{b['reason'].rstrip('.')} [{b['rule']}]." for b in r["blocking_reasons"] if b["rule"]]
+        mentioned = re.search(rf"\b{re.escape(sid)}\b", plain)
+        if mentioned:
+            cited = cites_rule_for(plain, sid)
+        else:                                      # a general reply may just count refusals
+            cited = overview or re.search(r"\[\d\.\d(?:\.\d)?\]", plain)
+        if reasons and not cited:
+            lines.append(f"- {sid}: {' '.join(reasons)}")
+    if not lines:
+        return reply
+    return reply.rstrip() + "\n\n**Rules behind this:**\n" + "\n".join(lines)
+
+
+def add_waiting_shipments(reply, seller_id):
+    """Adds shipments that can't be filed yet, with the date they can be, if the reply left them out."""
+    plain = plain_hyphens(reply)
+    lines = []
+    for r in check_all_problem_shipments(seller_id)["results"]:
+        if r.get("verdict") == "WAIT" and not re.search(rf"\b{re.escape(r['shipment_id'])}\b", plain):
+            ready = today() + timedelta(days=r["wait_days"])
+            lines.append(f"- {r['shipment_id']} can be filed starting {ready:%B} {ready.day}, {ready.year} [1.4].")
+    if not lines:
+        return reply
+    return reply.rstrip() + "\n\n**Too early to file:**\n" + "\n".join(lines)
+
+
+def log_blank_reply(seller_id, response):
+    """Records why the model returned nothing, e.g. finish_reason 'length' means it ran out of tokens."""
+    choice, usage = response.choices[0], response.usage
+    details = {"finish_reason": choice.finish_reason,
+               "completion_tokens": usage.completion_tokens if usage else None,
+               "reasoning_chars": len(getattr(choice.message, "reasoning", None) or "")}
+    print(f"  !! Blank reply: {details}")
+    log_event(seller_id, "blank_reply", {}, details)
+
+
+def rejected_tool_call(error):
+    """Groq's explanation if it rejected the model's tool call, or None for any other error."""
+    if not isinstance(error, BadRequestError):
+        return None
+    body = error.body if isinstance(error.body, dict) else {}
+    details = body.get("error", body)
+    details = details if isinstance(details, dict) else {}
+    message = details.get("message") or str(error)
+    if details.get("code") == "tool_use_failed" or "not in request.tools" in message:
+        return message
+    return None
+
+
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
+    overview = False                               # did the model look at all of the seller's shipments?
+    refused = {}                                   # refused shipments the model has seen, by ID
+    options = {}                                   # extra settings for the next model call only
+    blank_retried = False                          # one retry per question after a blank reply
+    retried = False                                # one retry per question after a bad tool call
 
     for _ in range(MAX_TOOL_ROUNDS):
+        extra, options = options, {}
         try:
             response = client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS, temperature=0)
+                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **extra)
         except APIError as e:
             print(f"  !! Groq error: {type(e).__name__}: {e}")
+            rejection = rejected_tool_call(e)
+            if rejection:
+                if retried:
+                    return TOOL_FAILED
+                retried = True
+                messages.append({"role": "user", "content": (
+                    f"[Automated message, not from the seller] Your last tool call was rejected: {rejection} "
+                    f"Use only these exact tool names: {', '.join(TOOL_NAMES)}. "
+                    "Continue answering the seller's question.")})
+                continue
             return RATE_LIMITED if isinstance(e, RateLimitError) else UNAVAILABLE
         msg = response.choices[0].message
 
         if not msg.tool_calls:
             if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
-                return INCOMPLETE
-            return msg.content.replace("【", "[").replace("】", "]")
+                log_blank_reply(seller_id, response)
+                if blank_retried:
+                    return INCOMPLETE
+                blank_retried = True
+                options = {"reasoning_effort": "low"}   # leaves more tokens for the answer
+                continue
+            reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
+            return add_waiting_shipments(reply, seller_id) if overview else reply
 
         messages.append(msg)
+        unknown_tool = False
         for tc in msg.tool_calls:
             args = json.loads(tc.function.arguments or "{}")
             print(f"  -> {tc.function.name}({args})")
+            overview = overview or tc.function.name in OVERVIEW_TOOLS
+            unknown_tool = unknown_tool or tc.function.name not in TOOL_NAMES
             result = dispatch(tc.function.name, args, seller_id)
             log_event(seller_id, tc.function.name, args, result)
+            checks = {"check_eligibility": [result], "check_all_problem_shipments": result.get("results", [])}
+            refused.update({r["shipment_id"]: r for r in checks.get(tc.function.name, [])
+                            if r.get("verdict") == "REFUSE"})
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
+        if unknown_tool:                           # the model has the error; let it try once more
+            if retried:
+                return TOOL_FAILED
+            retried = True
 
     return INCOMPLETE
 

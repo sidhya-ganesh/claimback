@@ -93,11 +93,11 @@ def test_expected_from_groups_by_verdict():
         return {"shipment_id": i, "verdict": verdict, "days_left_to_file": days}
     got = ev.expected_from([{"shipment_id": "E", "error": "no date"}, r("A", "ASK_SELLER", 7),
                             r("F", "FILE", 8), r("W", "WAIT", 50), r("R", "REFUSE", 0)])
-    assert got == {"must_mention": ["A", "W"], "urgent": ["A"], "file": ["F"]}
+    assert got == {"must_mention": ["A", "W"], "urgent": ["A"], "file": ["F"], "refused": ["R"]}
 
 
 def test_grade_does_not_pass_wording_checks_on_a_fallback_reply():
-    expected = {"must_mention": [], "urgent": [], "file": []}
+    expected = {"must_mention": [], "urgent": [], "file": [], "refused": []}
     rows = {name: passed for name, passed, _ in
             ev.grade({"q": "?", "refused": True}, "Gave up.", {}, expected, SECTIONS, ("Gave up.",))}
     assert rows["Not blank"] is False
@@ -115,3 +115,19 @@ def test_preserved_restores_after_a_crash(tmp_path, original):
             path.write_text("changed")
             raise RuntimeError
     assert (path.read_text() if path.exists() else None) == original
+
+
+@pytest.mark.parametrize("reply, ok", [
+    ("SHP-1 wasn't insured [4.3].\nSHP-2 is spoiled [4.3].", True),
+    ("SHP-1 and SHP-2 weren't insured [4.3].", True),
+    ("**SHP\u20111**\n- Not insured [4.3]", True),
+    ("Two were refused.", True),                          # none explained
+    ("SHP-1 wasn't insured.\nSHP-2 is spoiled [4.3].", False),
+    ("SHP-1 wasn't insured.\nSHP-9 has to wait [1.4].", False)])
+def test_refusals_cited(reply, ok):
+    assert ev.check_refusals_cited(reply, ["SHP-1", "SHP-2"])[0] is ok
+
+
+@pytest.mark.parametrize("reply, ok", [("It wasn't insured [4.3].", True), ("It wasn't insured.", False)])
+def test_refusals_cited_for_a_single_shipment(reply, ok):
+    assert ev.check_refusals_cited(reply, ["SHP-1"], single=True)[0] is ok
