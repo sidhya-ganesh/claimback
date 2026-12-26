@@ -4,16 +4,18 @@ import re
 from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from groq import APIError, BadRequestError, Groq, RateLimitError
-from tools import (draft_claim,list_problem_shipments, lookup_shipment, check_eligibility,
+from tools import (draft_all_fileable, draft_claim, list_problem_shipments, lookup_shipment, check_eligibility,
                    check_all_problem_shipments, search_rules, today)
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-20b"
 MAX_TOOL_ROUNDS = 8
+MAX_SINGLE_CHECKS = 3    # after this many check_eligibility calls, code checks everything at once
 INCOMPLETE = "I couldn't finish checking these shipments. Please review them manually."
 RATE_LIMITED = "I've hit my usage limit, so I couldn't finish. Please try again later."
 UNAVAILABLE = "I couldn't reach the AI service, so I couldn't finish. Please try again later."
 TOOL_FAILED = "Something went wrong checking your shipments. Please try again."
+OUT_OF_STEPS = "I ran out of steps before finishing."
 
 SYSTEM = """You help small online sellers find USPS shipments they may be owed money for.
 Rules you must follow:
@@ -46,6 +48,12 @@ TOOLS = [
                        "properties": {"shipment_id": {"type": "string"}},
                        "required": ["shipment_id"]}}},
     {"type": "function", "function": {
+        "name": "draft_all_fileable",
+        "description": ("Checks all of the seller's shipments and drafts a claim for every one that can be filed now, "
+                        "in one call. Only use when the seller explicitly asks you to draft all their claims. "
+                        "Drafts wait for the seller's approval; nothing is submitted."),
+        "parameters": {"type": "object", "properties": {}}}},
+    {"type": "function", "function": {
         "name": "list_problem_shipments",
         "description": "Lists this seller's shipments that are lost, damaged, or missing contents and have no claim yet.",
         "parameters": {"type": "object", "properties": {}}}},
@@ -74,12 +82,14 @@ TOOLS = [
                        "required": ["query"]}}},
 ]
 TOOL_NAMES = [t["function"]["name"] for t in TOOLS]
-OVERVIEW_TOOLS = {"check_all_problem_shipments", "list_problem_shipments"}   # used for general questions
+OVERVIEW_TOOLS = {"check_all_problem_shipments", "list_problem_shipments", "draft_all_fileable"}   # used for general questions
 
 
 def dispatch(name, args, seller_id):
     if name == "draft_claim":
         return draft_claim(args["shipment_id"], seller_id)
+    if name == "draft_all_fileable":
+        return draft_all_fileable(seller_id)
     if name == "check_all_problem_shipments":
         return check_all_problem_shipments(seller_id)
     if name == "list_problem_shipments":
@@ -181,20 +191,60 @@ def rejected_tool_call(error):
     return None
 
 
+def check_all_instead(shipment_id, seller_id):
+    """Checks every problem shipment, plus the one asked about if it isn't among them (e.g. delivered)."""
+    result = dict(check_all_problem_shipments(seller_id))
+    if shipment_id.strip() not in [r["shipment_id"] for r in result["results"]]:
+        result["requested"] = check_eligibility(shipment_id, seller_id)
+    return result
+
+
+def out_of_steps(seller_id, checked, drafted):
+    """What got done before the round limit, so the seller knows what's left."""
+    problems = [s["shipment_id"] for s in list_problem_shipments(seller_id)["shipments"]]
+    unchecked = [i for i in problems if i not in checked]
+    return (f"{OUT_OF_STEPS} Checked: {', '.join(checked) or 'none'}. "
+            f"Not checked: {', '.join(unchecked) or 'none'}. "
+            f"Drafts saved for your approval: {', '.join(drafted) or 'none'}.")
+
+def wants_draft_all(question):
+    """True when the seller asks to draft claims for everything, not one shipment."""
+    q = question.lower()
+    asks_to_draft = re.search(r"\bdraft", q)
+    means_all = re.search(r"\b(all|everything|every|each|eligible)\b", q)
+    names_one = re.search(r"\bshp-\d+", q)
+    return bool(asks_to_draft and means_all and not names_one)
+
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
     overview = False                               # did the model look at all of the seller's shipments?
     refused = {}                                   # refused shipments the model has seen, by ID
+    checked, drafted = [], []                      # shipment IDs, for the round-limit message
+    single_checks = 0
     options = {}                                   # extra settings for the next model call only
     blank_retried = False                          # one retry per question after a blank reply
     retried = False                                # one retry per question after a bad tool call
 
+
+    if wants_draft_all(question):                  # do the drafting in code, then let the model summarize
+        result = dispatch("draft_all_fileable", {}, seller_id)
+        log_event(seller_id, "draft_all_fileable", {}, result)
+        drafted += [c["shipment_id"] for c in result["drafted"]]
+        checked += [s["shipment_id"] for s in list_problem_shipments(seller_id)["shipments"]]
+        overview = "draft_all_fileable" in OVERVIEW_TOOLS
+        messages.append({"role": "assistant", "content": None, "tool_calls": [{
+            "id": "code_draft_all", "type": "function",
+            "function": {"name": "draft_all_fileable", "arguments": "{}"}}]})
+        messages.append({"role": "tool", "tool_call_id": "code_draft_all",
+                         "content": json.dumps(result)})
+        
     for _ in range(MAX_TOOL_ROUNDS):
         extra, options = options, {}
         try:
+            settings = {"reasoning_effort": "low", "max_completion_tokens": 4096, **extra}
             response = client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **extra)
+                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **settings)
         except APIError as e:
             print(f"  !! Groq error: {type(e).__name__}: {e}")
             rejection = rejected_tool_call(e)
@@ -216,7 +266,7 @@ def run_agent(question, seller_id):
                 if blank_retried:
                     return INCOMPLETE
                 blank_retried = True
-                options = {"reasoning_effort": "low"}   # leaves more tokens for the answer
+                options = {"max_completion_tokens": 8192}   # more room for the answer on the retry
                 continue
             reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
             return add_waiting_shipments(reply, seller_id) if overview else reply
@@ -226,20 +276,40 @@ def run_agent(question, seller_id):
         for tc in msg.tool_calls:
             args = json.loads(tc.function.arguments or "{}")
             print(f"  -> {tc.function.name}({args})")
-            overview = overview or tc.function.name in OVERVIEW_TOOLS
-            unknown_tool = unknown_tool or tc.function.name not in TOOL_NAMES
-            result = dispatch(tc.function.name, args, seller_id)
-            log_event(seller_id, tc.function.name, args, result)
-            checks = {"check_eligibility": [result], "check_all_problem_shipments": result.get("results", [])}
-            refused.update({r["shipment_id"]: r for r in checks.get(tc.function.name, [])
-                            if r.get("verdict") == "REFUSE"})
+            name = tc.function.name
+            unknown_tool = unknown_tool or name not in TOOL_NAMES
+            single_checks += name == "check_eligibility"
+            if name == "check_eligibility" and single_checks > MAX_SINGLE_CHECKS:
+                print("     too many single checks; checking all problem shipments instead")
+                name, args = "check_all_problem_shipments", {"instead_of_checking": args["shipment_id"]}
+                result = check_all_instead(args["instead_of_checking"], seller_id)
+            else:
+                result = dispatch(name, args, seller_id)
+            overview = overview or name in OVERVIEW_TOOLS
+            log_event(seller_id, name, args, result)
+
+            checks = []
+            if name == "check_eligibility":
+                checks = [result]
+            elif name == "check_all_problem_shipments":
+                checks = result.get("results", []) + [result.get("requested", {})]
+            refused.update({r["shipment_id"]: r for r in checks if r.get("verdict") == "REFUSE"})
+            new_drafts = []
+            if name == "draft_claim" and result.get("drafted"):
+                new_drafts = [result["claim"]["shipment_id"]]
+            elif name == "draft_all_fileable":     # it checks every problem shipment first
+                new_drafts = [c["shipment_id"] for c in result["drafted"]]
+                checks = list_problem_shipments(seller_id)["shipments"]
+            drafted += new_drafts
+            seen = [r["shipment_id"] for r in checks if "shipment_id" in r] + new_drafts
+            checked += [i for i in dict.fromkeys(seen) if i not in checked]
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
         if unknown_tool:                           # the model has the error; let it try once more
             if retried:
                 return TOOL_FAILED
             retried = True
 
-    return INCOMPLETE
+    return out_of_steps(seller_id, checked, drafted)
 
 
 if __name__ == "__main__":

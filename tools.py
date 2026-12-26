@@ -184,6 +184,18 @@ def draft_claim(shipment_id, seller_id):
     return {"drafted": True, "claim": claim}
 
 
+def draft_all_fileable(seller_id):
+    """Drafts every shipment that can be filed now. draft_claim does the checks and saving."""
+    drafted, already_drafted = [], []
+    for r in check_all_problem_shipments(seller_id)["results"]:
+        if r.get("verdict") != "FILE":
+            continue
+        result = draft_claim(r["shipment_id"], seller_id)
+        if "claim" in result:
+            (drafted if result["drafted"] else already_drafted).append(result["claim"])
+    return {"drafted": drafted, "already_drafted": already_drafted}
+
+
 def approve_claim(shipment_id, seller_id):
     """Called by a person (CLI now, a button later). Never exposed to the agent."""
     claims = _load_claims()

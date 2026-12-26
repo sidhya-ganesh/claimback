@@ -326,3 +326,31 @@ def test_draft_cannot_be_approved_if_the_shipment_changed(change, reason):
     assert result["approved"] is False
     assert reason in result["message"]
     assert tools._load_claims()["TEST-1"]["status"] == "pending_approval"
+
+
+# Drafting everything that can be filed
+def test_draft_all_fileable_drafts_only_file_shipments_for_this_seller(monkeypatch):
+    needs_documents = make_shipment("SHP-2")
+    needs_documents["documents"]["proof_of_value"] = False
+    shipments = [make_shipment("SHP-1"), needs_documents, make_shipment("SHP-3", insured=False),
+                 make_shipment("SHP-4", status="lost", days_ago=5), make_shipment("SHP-5", mailing_date=None),
+                 make_shipment("SHP-6", seller_id="someone_else"), make_shipment("SHP-7")]
+    monkeypatch.setattr(tools, "SHIPMENTS", {s["shipment_id"]: s for s in shipments})
+
+    result = tools.draft_all_fileable(SELLER)
+
+    saved = tools._load_claims()
+    assert set(saved) == {"SHP-1", "SHP-7"} == {c["shipment_id"] for c in result["drafted"]}
+    assert all(c["status"] == "pending_approval" for c in saved.values())
+
+
+def test_draft_all_fileable_never_drafts_twice(monkeypatch):
+    monkeypatch.setattr(tools, "SHIPMENTS", {i: make_shipment(i) for i in ("SHP-1", "SHP-2")})
+    tools.draft_claim("SHP-1", SELLER)
+
+    first, second = tools.draft_all_fileable(SELLER), tools.draft_all_fileable(SELLER)
+
+    assert [c["shipment_id"] for c in first["drafted"]] == ["SHP-2"]
+    assert [c["shipment_id"] for c in first["already_drafted"]] == ["SHP-1"]
+    assert second["drafted"] == [] and len(second["already_drafted"]) == 2
+    assert len(tools._load_claims()) == 2
