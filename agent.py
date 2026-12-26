@@ -145,12 +145,13 @@ def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
     overview = False                               # did the model look at all of the seller's shipments?
+    options = {}                                   # extra model settings, set after a blank reply
     retried = False                                # one retry per question after a bad tool call
 
     for _ in range(MAX_TOOL_ROUNDS):
         try:
             response = client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS, temperature=0)
+                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **options)
         except APIError as e:
             print(f"  !! Groq error: {type(e).__name__}: {e}")
             rejection = rejected_tool_call(e)
@@ -169,7 +170,10 @@ def run_agent(question, seller_id):
         if not msg.tool_calls:
             if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
                 log_blank_reply(seller_id, response)
-                return INCOMPLETE
+                if options:
+                    return INCOMPLETE
+                options = {"reasoning_effort": "low"}   # retry once, leaving more tokens for the answer
+                continue
             reply = fix_citations(msg.content)
             return add_waiting_shipments(reply, seller_id) if overview else reply
 

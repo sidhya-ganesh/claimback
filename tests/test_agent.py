@@ -30,7 +30,7 @@ def message(content=None, tool=None, finish_reason="stop"):
 def run(monkeypatch):
     """Runs one tool call that returns tool_result, then the model's final reply."""
     def _run(tool_result, reply):
-        create = MagicMock(side_effect=[message(tool="check_all_problem_shipments"), message(reply)])
+        create = MagicMock(side_effect=[message(tool="check_all_problem_shipments"), message(reply), message(reply)])
         monkeypatch.setattr(agent.client.chat.completions, "create", create)
         monkeypatch.setattr(agent, "dispatch", lambda *args: tool_result)
         monkeypatch.setattr(agent, "log_event", MagicMock())
@@ -172,8 +172,24 @@ def test_nothing_is_added_without_an_overview(script, shipments):
 
 # Blank replies
 def test_blank_reply_logs_the_finish_reason(script):
-    script(message("", finish_reason="length"))
+    script(message("", finish_reason="length"), message("Done."))
 
     seller, event, _, details = agent.log_event.call_args.args
     assert (seller, event) == ("seller_test", "blank_reply")
     assert details["finish_reason"] == "length" and details["completion_tokens"] == 5
+
+
+def test_blank_reply_is_retried_once_with_less_reasoning(script):
+    answer, create = script(message(""), message("Done."))
+
+    assert answer == "Done."
+    first, second = create.call_args_list
+    assert "reasoning_effort" not in first.kwargs
+    assert second.kwargs["reasoning_effort"] == "low"
+
+
+def test_second_blank_reply_gives_up(script):
+    answer, create = script(message(""), message(""))
+
+    assert answer == agent.INCOMPLETE
+    assert create.call_count == 2
