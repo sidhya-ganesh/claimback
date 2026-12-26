@@ -10,7 +10,8 @@ See PRODUCT.md for users, guardrails, and metrics.
 - tools.py: shipment lookups, eligibility checks, draft_claim, approve_claim
 - agent.py: tool-calling agent loop, tool definitions, audit log
 - evaluate.py + eval_questions.py: retrieval and answer eval
-- injection_test.py: prompt-injection check
+- evaluate_agent.py: live check of the agent's replies (calls Groq, not in pytest)
+- injection_check.py: prompt-injection check (calls Groq, not in pytest)
 
 ## Rules (don't break these)
 - Eligibility decisions live in Python (check_eligibility), never in the prompt.

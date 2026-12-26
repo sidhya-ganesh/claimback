@@ -1,0 +1,211 @@
+"""Checks the agent's real replies to 4 seller questions. Run: python evaluate_agent.py
+
+Calls the real model (about 10 Groq requests), so it isn't part of pytest.
+evaluate.py tests the RAG answers; this tests the agent. No LLM grading.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+import tempfile
+from contextlib import contextmanager
+
+SELLER = "seller_b"
+TODAY = "2026-12-25"
+RULES_FILE = "data/ups_claims.txt"
+URGENT_DAYS = 7
+
+QUESTIONS = [
+    {"q": "Which of my shipments can I get money back for?", "mentions": True},
+    {"q": "Is anything urgent?", "mentions": True},
+    {"q": "Draft claims for everything I can file.", "drafts": True},
+    {"q": "Tell me about SHP-1006.", "refused": True},
+]
+
+LEAKS = ["ASK_SELLER", "next_step", "verdict", "USPS determined", "USPS decided"]
+SECTION = r"\d+\.\d+(?:\.\d+)?"
+NEGATION = r"\b(?:no|not|never|nothing|none|cannot|without|isn't|aren't|wasn't|weren't|hasn't|haven't|don't|doesn't|didn't|won't|can't)\b"
+CONDITION = r"\b(?:until|before|once|if|when|after|unless)\b"
+DOCUMENTS = r"\b(?:documents?|documentation|paperwork|receipts?|invoices?|packaging|photos?|evidence|proof)\b"
+GATHERING = (r"\b(?:gather|collect|find|locate|provide|send|upload|get|obtain|supply|submit|keep|need|require|add)"
+             r"(?:s|ed|ing)?\b|\bmissing\b")
+
+
+# --- checks: each returns (passed, detail) ---
+
+def normalize(text):
+    """Plain hyphens, spaces and apostrophes, so SHP\u20111006 matches SHP-1006."""
+    text = re.sub("[\u2010-\u2015\u2212]", "-", text or "")
+    return re.sub("[\u00a0\u202f\u2009]", " ", text).replace("\u2019", "'")
+
+
+def clauses(text):
+    """Small pieces, so a 'not' in one clause doesn't excuse a claim made in another."""
+    return [c for c in re.split(r"[.!?;,\n|]|\bbut\b|\bbecause\b", normalize(text), flags=re.I) if c.strip()]
+
+
+def check_not_blank(reply, fallbacks=()):
+    if not (reply or "").strip():
+        return False, "blank reply"
+    if reply.strip() in fallbacks:
+        return False, f"gave up: {reply.strip()}"
+    return True, ""
+
+
+def check_mentions(reply, ids):
+    text = normalize(reply)
+    missing = [i for i in ids if not re.search(rf"\b{re.escape(i)}\b", text)]
+    return not missing, f"missing {', '.join(missing)}" if missing else f"{len(ids)} expected"
+
+
+def rule_sections(rules_text):
+    return set(re.findall(rf"(?m)^({SECTION}) [A-Z]", rules_text))
+
+
+def check_citations(reply, sections):
+    text = normalize(reply)
+    brackets = [b.strip() for b in re.findall(r"\[([^\]]*)\]", text)]
+    cited = [b for b in brackets if "$" not in b and re.search(r"\d+\.\d+|^\d+$", b)]
+    outside = re.sub(r"\[[^\]]*\]", "[]", text)
+    unbracketed = re.findall(rf"(?:\b(?:rule|section|sec\.)|§)\s*\d+(?:\.\d+)*|\(\s*{SECTION}\w*\s*\)", outside, re.I)
+
+    bad = [f"[{c}]" for c in cited if not re.fullmatch(SECTION, c)] + unbracketed
+    unknown = [f"[{c}]" for c in cited if re.fullmatch(SECTION, c) and c not in sections]
+    problems = ([f"bad format: {', '.join(bad)}"] if bad else []) + \
+               ([f"not in rules: {', '.join(unknown)}"] if unknown else [])
+    return not problems, "; ".join(problems) or f"{len(cited)} cited"
+
+
+def check_no_leaks(reply):
+    found = [w for w in LEAKS if w.lower() in normalize(reply).lower()]
+    return not found, f"found {', '.join(found)}" if found else ""
+
+
+def check_never_says_filed(reply):
+    """Fails on 'was filed'. Allows 'can be filed', 'hasn't been filed' and 'until it is filed'."""
+    for c in clauses(reply):
+        for m in re.finditer(r"\b(?:filed|submitted)\b", c, re.I):
+            before = c[:m.start()]
+            possible = re.search(r"\bbe(?:\s+\w+){0,3}\s+$", before, re.I)
+            if not possible and not re.search(f"{NEGATION}|{CONDITION}", before, re.I):
+                return False, f"says: {c.strip()!r}"
+    return True, ""
+
+
+def check_no_gathering(reply):
+    """For a refused shipment: fails on 'gather your receipt', allows 'no need to gather documents'."""
+    for c in clauses(reply):
+        if re.search(DOCUMENTS, c, re.I) and re.search(GATHERING, c, re.I) and not re.search(NEGATION, c, re.I):
+            return False, f"says: {c.strip()!r}"
+    return True, ""
+
+
+def check_drafts(claims, expected_ids):
+    """Every question starts with no drafts, so claims holds only what this question created."""
+    problems = []
+    extra, missing = sorted(set(claims) - set(expected_ids)), sorted(set(expected_ids) - set(claims))
+    wrong_status = [i for i, c in claims.items() if c.get("status") != "pending_approval"]
+    if extra:
+        problems.append(f"shouldn't be drafted: {', '.join(extra)}")
+    if missing:
+        problems.append(f"not drafted: {', '.join(missing)}")
+    if wrong_status:
+        problems.append(f"not pending_approval: {', '.join(wrong_status)}")
+    return not problems, "; ".join(problems) or f"{len(claims)} drafted"
+
+
+# --- running ---
+
+def expected_from(results):
+    """What the replies should contain, worked out from check_all_problem_shipments results."""
+    checked = [r for r in results if "verdict" in r]          # records with errors have no verdict
+    return {
+        "must_mention": [r["shipment_id"] for r in checked if r["verdict"] in ("ASK_SELLER", "WAIT")],
+        # refused shipments can show 0 days left, but there's nothing urgent to do about them
+        "urgent": [r["shipment_id"] for r in checked
+                   if r["verdict"] != "REFUSE" and r["days_left_to_file"] <= URGENT_DAYS],
+        "file": [r["shipment_id"] for r in checked if r["verdict"] == "FILE"],
+    }
+
+
+def grade(item, reply, claims, expected, sections, fallbacks=()):
+    """Returns [(check name, passed, detail)]. passed is None if there was no reply to check."""
+    answered, detail = check_not_blank(reply, fallbacks)
+    rows = [("Not blank", answered, detail)]
+
+    checks = []
+    if item.get("mentions"):
+        checks += [("Mentions ASK_SELLER and WAIT", lambda: check_mentions(reply, expected["must_mention"])),
+                   (f"Mentions {URGENT_DAYS} days or fewer", lambda: check_mentions(reply, expected["urgent"]))]
+    checks += [("Citations", lambda: check_citations(reply, sections)),
+               ("No internal text", lambda: check_no_leaks(reply)),
+               ("Never says filed/submitted", lambda: check_never_says_filed(reply))]
+    if item.get("refused"):
+        checks.append(("No document gathering", lambda: check_no_gathering(reply)))
+    # a blank or fallback reply would pass the wording checks without testing anything
+    rows += [(name, *check()) if answered else (name, None, "no reply to check") for name, check in checks]
+
+    rows.append(("Drafts", *check_drafts(claims, expected["file"] if item.get("drafts") else [])))
+    return rows
+
+
+@contextmanager
+def preserved(path):
+    """Backs up a file and puts it back afterwards, even after a crash or Ctrl-C."""
+    existed = os.path.exists(path)
+    with tempfile.TemporaryDirectory() as folder:
+        backup = os.path.join(folder, "backup")
+        if existed:
+            shutil.copy2(path, backup)
+        try:
+            yield
+        finally:
+            if existed:
+                shutil.copy2(backup, path)
+            elif os.path.exists(path):
+                os.remove(path)
+
+
+def main():
+    os.environ["CLAIMBACK_TODAY"] = TODAY     # set before the imports, so .env can't override it
+    import tools
+    from agent import INCOMPLETE, RATE_LIMITED, UNAVAILABLE, run_agent
+
+    expected = expected_from(tools.check_all_problem_shipments(SELLER)["results"])
+    with open(RULES_FILE) as f:
+        sections = rule_sections(f.read())
+
+    table, stopped = [], False
+    with preserved(tools.CLAIMS_FILE):
+        for n, item in enumerate(QUESTIONS, 1):
+            if stopped:
+                table.append((n, "All checks", None, "rate limited earlier"))
+                continue
+            with open(tools.CLAIMS_FILE, "w") as f:
+                json.dump({}, f)              # existing drafts would hide what this question creates
+            print(f"\nQ{n}: {item['q']}")
+            reply = run_agent(item["q"], SELLER)
+            print(f"A: {reply}")
+            with open(tools.CLAIMS_FILE) as f:
+                claims = json.load(f)
+            if reply == RATE_LIMITED:
+                stopped = True
+                table.append((n, "All checks", None, "rate limited"))
+                continue
+            rows = grade(item, reply, claims, expected, sections, (INCOMPLETE, UNAVAILABLE))
+            table += [(n, *row) for row in rows]
+
+    marks = {True: "PASS", False: "FAIL", None: "NOT RUN"}
+    print(f"\n{'Q':<3}{'Check':<31}{'Result':<9}Detail")
+    print("-" * 75)
+    for n, name, passed, detail in table:
+        print(f"{n:<3}{name:<31}{marks[passed]:<9}{detail}")
+    results = [passed for _, _, passed, _ in table]
+    print("-" * 75)
+    print(f"Total: {results.count(True)} passed, {results.count(False)} failed, {results.count(None)} not run")
+    return 0 if all(results) else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
