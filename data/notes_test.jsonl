@@ -1,0 +1,93 @@
+{"text": "Missing: no delivery, no USPS updates, 5 days late.", "label": "lost"}
+{"text": "Package never arrived, no scans since 3/12.", "label": "lost"}
+{"text": "I need a refund for the $29 scarf, it never came.", "label": "lost"}
+{"text": "I never got the candle, no delivery.", "label": "lost"}
+{"text": "I never got the necklace, it was marked delivered.", "label": "lost"}
+{"text": "Where is my order? I paid $45, it's been 10 days.", "label": "lost"}
+{"text": "I didn't get the book, it was marked delivered.", "label": "lost"}
+{"text": "I ordered the ceramic mug on 2/28, still no delivery.", "label": "lost"}
+{"text": "Lost, no delivery, no scans, 6 days late.", "label": "lost"}
+{"text": "The food item I ordered is gone, no trace.", "label": "lost"}
+{"text": "No sign of the 3D printed figurine, order #9876.", "label": "lost"}
+{"text": "I never received the phone case, no delivery.", "label": "lost"}
+{"text": "Package marked delivered but I never received it.", "label": "lost"}
+{"text": "The plant I bought hasn't sprouted, maybe it was lost.", "label": "lost"}
+{"text": "Lost, no scans, no delivery, 7 days overdue.", "label": "lost"}
+{"text": "I think the package was lost, not damaged.", "label": "lost"}
+{"text": "Package lost, no updates, 4 days late.", "label": "lost"}
+{"text": "The order was never delivered, no scans.", "label": "lost"}
+{"text": "The ceramic plate is cracked, the glaze is peeling.", "label": "damaged"}
+{"text": "The wooden cutting board is cracked, edges splintered.", "label": "damaged"}
+{"text": "Damaged: the glass bottle is shattered, contents spilled.", "label": "damaged"}
+{"text": "The ceramic mug is cracked, handle broken.", "label": "damaged"}
+{"text": "The leather wallet is torn, stitching ripped.", "label": "damaged"}
+{"text": "The phone case is cracked, screen protector missing.", "label": "damaged"}
+{"text": "Got the lamp, the bulb is broken, no light.", "label": "damaged"}
+{"text": "Package arrived cracked, the ceramic vase is shattered.", "label": "damaged"}
+{"text": "Received the bike, the chain is broken, can't ride.", "label": "damaged"}
+{"text": "Damaged: the plastic bag is torn, contents spilled.", "label": "damaged"}
+{"text": "Damaged: the screen on the phone is cracked.", "label": "damaged"}
+{"text": "The plastic case is cracked, the phone inside is broken.", "label": "damaged"}
+{"text": "The glass jar is cracked, contents spilled.", "label": "damaged"}
+{"text": "Order #4578: the headphones are dead, no sound.", "label": "damaged"}
+{"text": "Received the watch, the strap snapped in half.", "label": "damaged"}
+{"text": "Got the blender, the motor is broken, no power.", "label": "damaged"}
+{"text": "Hey, I got the blender but the motor is broken, can you help?", "label": "damaged"}
+{"text": "The metal frame is bent, the picture frame is ruined.", "label": "damaged"}
+{"text": "Order 1234: the camera lens is scratched, no photo.", "label": "damaged"}
+{"text": "The wooden shelf is warped, the screws are loose.", "label": "damaged"}
+{"text": "The parcel was delivered, but the 4‑pack of ceramic mugs are missing.", "label": "missing_contents"}
+{"text": "The order #9876 was delivered, yet the 2‑lb bag of organic coffee is not there.", "label": "missing_contents"}
+{"text": "I received the shipment, but the 12‑inch wooden picture frame is not there.", "label": "missing_contents"}
+{"text": "The parcel was delivered, but the 12‑inch wooden picture frame is missing.", "label": "missing_contents"}
+{"text": "The package was delivered, but the 2‑pack of wireless earbuds are missing.", "label": "missing_contents"}
+{"text": "I received the box, but the LED strip inside is gone.", "label": "missing_contents"}
+{"text": "The shipment arrived, but the 6‑pack of silicone kitchen utensils are missing.", "label": "missing_contents"}
+{"text": "The shipment arrived, but the 5‑piece set of crystal wine glasses is missing.", "label": "missing_contents"}
+{"text": "I got the box, but the 2‑pack of wireless earbuds are not in it.", "label": "missing_contents"}
+{"text": "I received the parcel, but the 1‑lb bag of premium chocolate chips is missing.", "label": "missing_contents"}
+{"text": "I got the package, but the 2‑lb bag of organic coffee is not in it.", "label": "missing_contents"}
+{"text": "The package was delivered, but the 8‑piece set of stainless steel measuring cups is missing.", "label": "missing_contents"}
+{"text": "I got the package, but the 4‑piece jewelry set is missing.", "label": "missing_contents"}
+{"text": "The package was delivered, but the 6‑pack of silicone kitchen utensils are not in it.", "label": "missing_contents"}
+{"text": "I got the shipment, but the 4‑pack of ceramic mugs are not in it.", "label": "missing_contents"}
+{"text": "The package arrived, but the 3‑pack of bamboo cutting boards is missing.", "label": "missing_contents"}
+{"text": "Package arrived, but the 12‑inch wooden frame is missing.", "label": "missing_contents"}
+{"text": "The package arrived, but the 2‑lb bag of organic coffee is missing.", "label": "missing_contents"}
+{"text": "I received the package, but the 3‑pack of bamboo cutting boards is not there.", "label": "missing_contents"}
+{"text": "The shipment arrived, but the 8‑piece set of stainless steel measuring cups is gone.", "label": "missing_contents"}
+{"text": "Package was open, the ice cream was melted.", "label": "perishable_spoiled"}
+{"text": "The salmon was brown and off, i can’t eat it.", "label": "perishable_spoiled"}
+{"text": "The mangoes were rotten, no way to use them.", "label": "perishable_spoiled"}
+{"text": "i got a bouquet that was wilted, no petals left.", "label": "perishable_spoiled"}
+{"text": "Order #4576: the blueberries were mushy, totally spoiled.", "label": "perishable_spoiled"}
+{"text": "The fresh salad was wilted, the lettuce was soggy.", "label": "perishable_spoiled"}
+{"text": "The ice cream was melted, the container was broken.", "label": "perishable_spoiled"}
+{"text": "The chocolate cake was soggy, the frosting collapsed.", "label": "perishable_spoiled"}
+{"text": "The fresh herbs were brown, the leaves were wilted.", "label": "perishable_spoiled"}
+{"text": "The chocolate truffles were soggy, the packaging was torn.", "label": "perishable_spoiled"}
+{"text": "The avocado was mushy, the skin was bruised.", "label": "perishable_spoiled"}
+{"text": "my roses are dead, i ordered them yesterday, i want a refund", "label": "perishable_spoiled"}
+{"text": "The fresh bread was stale, the crust was soft.", "label": "perishable_spoiled"}
+{"text": "The fresh herbs were wilted, no green left.", "label": "perishable_spoiled"}
+{"text": "The strawberries arrived half‑melted, I can’t eat them.", "label": "perishable_spoiled"}
+{"text": "The cheese was melted, the rind was gone.", "label": "perishable_spoiled"}
+{"text": "The fresh fruit basket was ruined, the apples were brown.", "label": "perishable_spoiled"}
+{"text": "The fresh cut flowers were dead, the stems were brown.", "label": "perishable_spoiled"}
+{"text": "No issues, just a slight delay.", "label": "not_a_claim"}
+{"text": "Got the book, but the cover was a bit torn. Still readable.", "label": "not_a_claim"}
+{"text": "Order #9876: the watch arrived, but the strap was a bit loose.", "label": "not_a_claim"}
+{"text": "Got the blender, but the packaging was a mess. Still works.", "label": "not_a_claim"}
+{"text": "Got the mug, but the lid was missing. Still works.", "label": "not_a_claim"}
+{"text": "No damage, just a delay.", "label": "not_a_claim"}
+{"text": "Received the shoes, but the box was torn. No damage to shoes.", "label": "not_a_claim"}
+{"text": "The product was fine, just a bit late.", "label": "not_a_claim"}
+{"text": "Got the phone, but the case was a bit scratched. Still works.", "label": "not_a_claim"}
+{"text": "Package arrived a day late, but still in good condition.", "label": "not_a_claim"}
+{"text": "Hey, the box was dented but the phone screen is fine. Thanks!", "label": "not_a_claim"}
+{"text": "The item is fine, just a little late.", "label": "not_a_claim"}
+{"text": "Shipping delay due to weather, no damage.", "label": "not_a_claim"}
+{"text": "Package was delayed, but no damage.", "label": "not_a_claim"}
+{"text": "Received the watch, but the strap was a bit loose. No damage.", "label": "not_a_claim"}
+{"text": "The product arrived, but the packaging was a bit rough.", "label": "not_a_claim"}
+{"text": "Received the headphones, but the case was dented. No damage.", "label": "not_a_claim"}
