@@ -102,7 +102,7 @@ def log_event(seller_id, tool, args, result):
 def fix_citations(text):
     """Puts citations in [4.3] form. The rules' section numbers are single digits, like 4.3 or 1.5.1."""
     text = text.replace("【", "[").replace("】", "]")
-    return re.sub(r"\((\d\.\d(?:\.\d)?)\)", r"[\1]", text)
+    return re.sub(r"\((?:rule )?(\d\.\d(?:\.\d)?)\)", r"[\1]", text, flags=re.I)
 
 
 def add_waiting_shipments(reply, seller_id):
