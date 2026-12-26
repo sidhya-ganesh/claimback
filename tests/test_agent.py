@@ -190,14 +190,14 @@ def test_blank_reply_logs_the_finish_reason(script):
     assert (seller, event) == ("seller_test", "blank_reply")
     assert details["finish_reason"] == "length" and details["completion_tokens"] == 5
 
-
-def test_blank_reply_is_retried_once_with_less_reasoning(script):
+def test_blank_reply_is_retried_once_with_more_room(script):
     answer, create = script(message(""), message("Done."))
 
     assert answer == "Done."
     first, second = create.call_args_list
-    assert "reasoning_effort" not in first.kwargs
-    assert second.kwargs["reasoning_effort"] == "low"
+    assert first.kwargs["reasoning_effort"] == "low"
+    assert first.kwargs["max_completion_tokens"] == 4096
+    assert second.kwargs["max_completion_tokens"] == 8192
 
 
 def test_second_blank_reply_gives_up(script):
@@ -245,13 +245,21 @@ def test_general_reply_only_adds_rules_for_uncited_refusals_it_names(ask):
 
     assert answer.endswith("**Rules behind this:**\n- SHP-2: Shipment wasn't insured [4.3].")
 
-
-def test_reasoning_effort_goes_back_to_normal_after_the_retry(script):
+def test_extra_room_is_only_for_the_retry(script):
     answer, create = script(message(""), message(tool="made_up"), message("Done."))
 
     assert answer == "Done."
-    assert [c.kwargs.get("reasoning_effort") for c in create.call_args_list] == [None, "low", None]
+    calls = create.call_args_list
+    assert [c.kwargs["max_completion_tokens"] for c in calls] == [4096, 8192, 4096]
+    assert all(c.kwargs["reasoning_effort"] == "low" for c in calls)
 
+
+def test_wants_draft_all():
+    from agent import wants_draft_all
+    assert wants_draft_all("Draft claims for everything I can file.")
+    assert wants_draft_all("Draft claims for everything that's eligible.")
+    assert not wants_draft_all("Draft a claim for SHP-1006.")
+    assert not wants_draft_all("Which of my shipments can I file claims for?")
 
 # Too many single checks, and the round limit
 def check(shipment_id):

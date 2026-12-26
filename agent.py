@@ -207,6 +207,13 @@ def out_of_steps(seller_id, checked, drafted):
             f"Not checked: {', '.join(unchecked) or 'none'}. "
             f"Drafts saved for your approval: {', '.join(drafted) or 'none'}.")
 
+def wants_draft_all(question):
+    """True when the seller asks to draft claims for everything, not one shipment."""
+    q = question.lower()
+    asks_to_draft = re.search(r"\bdraft", q)
+    means_all = re.search(r"\b(all|everything|every|each|eligible)\b", q)
+    names_one = re.search(r"\bshp-\d+", q)
+    return bool(asks_to_draft and means_all and not names_one)
 
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
@@ -219,11 +226,25 @@ def run_agent(question, seller_id):
     blank_retried = False                          # one retry per question after a blank reply
     retried = False                                # one retry per question after a bad tool call
 
+
+    if wants_draft_all(question):                  # do the drafting in code, then let the model summarize
+        result = dispatch("draft_all_fileable", {}, seller_id)
+        log_event(seller_id, "draft_all_fileable", {}, result)
+        drafted += [c["shipment_id"] for c in result["drafted"]]
+        checked += [s["shipment_id"] for s in list_problem_shipments(seller_id)["shipments"]]
+        overview = "draft_all_fileable" in OVERVIEW_TOOLS
+        messages.append({"role": "assistant", "content": None, "tool_calls": [{
+            "id": "code_draft_all", "type": "function",
+            "function": {"name": "draft_all_fileable", "arguments": "{}"}}]})
+        messages.append({"role": "tool", "tool_call_id": "code_draft_all",
+                         "content": json.dumps(result)})
+        
     for _ in range(MAX_TOOL_ROUNDS):
         extra, options = options, {}
         try:
+            settings = {"reasoning_effort": "low", "max_completion_tokens": 4096, **extra}
             response = client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **extra)
+                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **settings)
         except APIError as e:
             print(f"  !! Groq error: {type(e).__name__}: {e}")
             rejection = rejected_tool_call(e)
@@ -245,7 +266,7 @@ def run_agent(question, seller_id):
                 if blank_retried:
                     return INCOMPLETE
                 blank_retried = True
-                options = {"reasoning_effort": "low"}   # leaves more tokens for the answer
+                options = {"max_completion_tokens": 8192}   # more room for the answer on the retry
                 continue
             reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
             return add_waiting_shipments(reply, seller_id) if overview else reply
