@@ -20,17 +20,20 @@ def note(text, label="lost"):
     return {"text": text, "label": label}
 
 
-def reply(text, finish_reason="stop"):
-    return SimpleNamespace(choices=[SimpleNamespace(finish_reason=finish_reason,
-                                                    message=SimpleNamespace(content=text))])
+def reply(text):
+    choice = SimpleNamespace(finish_reason="stop", message=SimpleNamespace(content=text))
+    return SimpleNamespace(headers={}, parse=lambda: SimpleNamespace(choices=[choice]))
 
 
 @pytest.fixture
 def groq(tmp_path, monkeypatch):
+    """A fake client. Set groq.create.side_effect to a list of replies or errors."""
     monkeypatch.setattr(gen, "RAW_FILE", str(tmp_path / "raw.json"))
+    monkeypatch.setattr(gen, "MAX_CALLS", 10)
     monkeypatch.setattr(gen.time, "sleep", lambda seconds: None)
     client = MagicMock()
     client.with_options.return_value = client
+    client.create = client.chat.completions.with_raw_response.create
     return client
 
 
@@ -112,21 +115,45 @@ def test_similarity_threshold():
 
 # --- Groq test notes ---
 
-def test_one_call_per_label_and_reruns_make_none(groq):
-    groq.chat.completions.create.return_value = reply("a note")
+def test_two_calls_per_label_and_reruns_make_none(groq):
+    groq.create.return_value = reply("a note")
     gen.fetch_replies(groq, "model", gen.load_raw())
-    assert groq.chat.completions.create.call_count == 5
+    assert groq.create.call_count == 10
     gen.fetch_replies(groq, "model", gen.load_raw())
-    assert groq.chat.completions.create.call_count == 5
+    assert groq.create.call_count == 10
     groq.with_options.assert_called_with(max_retries=0)
+    assert all(call.kwargs["temperature"] == 0 for call in groq.create.call_args_list)
 
 
 def test_failed_calls_count_toward_the_limit(groq):
-    groq.chat.completions.create.side_effect = [RuntimeError("rate limited")] + [reply("a note")] * 10
+    groq.create.side_effect = [RuntimeError("rate limited")] + [reply("a note")] * 20
     gen.fetch_replies(groq, "model", gen.load_raw())
     raw = gen.fetch_replies(groq, "model", gen.load_raw())
-    assert groq.chat.completions.create.call_count == 5
-    assert LABELS[0] not in raw["replies"]
+    assert groq.create.call_count == 10
+    assert gen.reply_keys()[0] not in raw["replies"]
+
+
+def test_rate_limit_stops_without_wasting_calls(groq):
+    groq.create.side_effect = gen.RateLimitError("limit", response=MagicMock(), body=None)
+    raw = gen.fetch_replies(groq, "model", gen.load_raw())
+    assert groq.create.call_count == raw["calls"] == 1
+
+
+@pytest.mark.parametrize("headers, seconds", [
+    ({"x-ratelimit-remaining-tokens": "7900", "x-ratelimit-reset-tokens": "1s"}, 0),
+    ({"x-ratelimit-remaining-tokens": "100", "x-ratelimit-reset-tokens": "29.5s"}, 30.5),
+    ({"x-ratelimit-remaining-tokens": "100", "x-ratelimit-reset-tokens": "1m2s"}, 63),
+    ({"x-ratelimit-remaining-tokens": "100", "x-ratelimit-reset-tokens": "500ms"}, 1.5),
+])
+def test_waits_only_when_tokens_run_low(headers, seconds):
+    assert gen.seconds_to_wait(headers) == seconds
+
+
+def test_rejected_notes_are_dropped_with_a_reason_and_never_relabeled():
+    notes = [note("lid not there", "damaged"), note("lid not there", "missing_contents")]
+    kept, dropped = gen.drop_rejected(notes, [{**notes[0], "reason": "missing part"}])
+    assert kept == [notes[1]]
+    assert dropped == [{**notes[0], "reason": "missing part"}]
 
 
 def test_parse_notes_strips_numbering_bullets_and_quotes():
@@ -136,13 +163,13 @@ def test_parse_notes_strips_numbering_bullets_and_quotes():
 
 def test_test_set_drops_overlaps_and_trims(monkeypatch):
     monkeypatch.setattr(gen, "PER_LABEL", 2)
-    replies = {"lost": "never came at all\nmissing since June\nstill waiting on my scarf, two months\nTOTALLY GONE"}
-    test, dropped = gen.build_test_set(replies, [note("totally gone")])
+    replies = {"lost/seller": "never came at all\nmissing since June\nstill waiting on my scarf, two months\nTOTALLY GONE"}
+    test, dropped, _ = gen.build_test_set(replies, [note("totally gone")])
     assert len(test) == 2 and len(dropped) == 1
     assert "TOTALLY GONE" not in [n["text"] for n in test]
 
 
 def test_prompts_contain_no_template_text():
-    prompts = " ".join(gen.DEFINITIONS.values()) + gen.PROMPT
+    prompts = " ".join(gen.build_prompt(*key.split("/")) for key in gen.reply_keys())
     wordings = [w for label in LABELS for s in SCENARIOS[label] for w in s["s"] + s["c"]]
     assert not [w for w in wordings if normalize(w) in normalize(prompts)]

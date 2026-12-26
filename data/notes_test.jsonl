@@ -1,93 +1,97 @@
-{"text": "Missing: no delivery, no USPS updates, 5 days late.", "label": "lost"}
-{"text": "Package never arrived, no scans since 3/12.", "label": "lost"}
-{"text": "I need a refund for the $29 scarf, it never came.", "label": "lost"}
-{"text": "I never got the candle, no delivery.", "label": "lost"}
-{"text": "I never got the necklace, it was marked delivered.", "label": "lost"}
-{"text": "Where is my order? I paid $45, it's been 10 days.", "label": "lost"}
-{"text": "I didn't get the book, it was marked delivered.", "label": "lost"}
-{"text": "I ordered the ceramic mug on 2/28, still no delivery.", "label": "lost"}
-{"text": "Lost, no delivery, no scans, 6 days late.", "label": "lost"}
-{"text": "The food item I ordered is gone, no trace.", "label": "lost"}
-{"text": "No sign of the 3D printed figurine, order #9876.", "label": "lost"}
-{"text": "I never received the phone case, no delivery.", "label": "lost"}
-{"text": "Package marked delivered but I never received it.", "label": "lost"}
-{"text": "The plant I bought hasn't sprouted, maybe it was lost.", "label": "lost"}
-{"text": "Lost, no scans, no delivery, 7 days overdue.", "label": "lost"}
-{"text": "I think the package was lost, not damaged.", "label": "lost"}
-{"text": "Package lost, no updates, 4 days late.", "label": "lost"}
-{"text": "The order was never delivered, no scans.", "label": "lost"}
-{"text": "The ceramic plate is cracked, the glaze is peeling.", "label": "damaged"}
-{"text": "The wooden cutting board is cracked, edges splintered.", "label": "damaged"}
-{"text": "Damaged: the glass bottle is shattered, contents spilled.", "label": "damaged"}
-{"text": "The ceramic mug is cracked, handle broken.", "label": "damaged"}
-{"text": "The leather wallet is torn, stitching ripped.", "label": "damaged"}
-{"text": "The phone case is cracked, screen protector missing.", "label": "damaged"}
-{"text": "Got the lamp, the bulb is broken, no light.", "label": "damaged"}
-{"text": "Package arrived cracked, the ceramic vase is shattered.", "label": "damaged"}
-{"text": "Received the bike, the chain is broken, can't ride.", "label": "damaged"}
-{"text": "Damaged: the plastic bag is torn, contents spilled.", "label": "damaged"}
-{"text": "Damaged: the screen on the phone is cracked.", "label": "damaged"}
-{"text": "The plastic case is cracked, the phone inside is broken.", "label": "damaged"}
-{"text": "The glass jar is cracked, contents spilled.", "label": "damaged"}
-{"text": "Order #4578: the headphones are dead, no sound.", "label": "damaged"}
-{"text": "Received the watch, the strap snapped in half.", "label": "damaged"}
-{"text": "Got the blender, the motor is broken, no power.", "label": "damaged"}
-{"text": "Hey, I got the blender but the motor is broken, can you help?", "label": "damaged"}
-{"text": "The metal frame is bent, the picture frame is ruined.", "label": "damaged"}
-{"text": "Order 1234: the camera lens is scratched, no photo.", "label": "damaged"}
-{"text": "The wooden shelf is warped, the screws are loose.", "label": "damaged"}
-{"text": "The parcel was delivered, but the 4‑pack of ceramic mugs are missing.", "label": "missing_contents"}
-{"text": "The order #9876 was delivered, yet the 2‑lb bag of organic coffee is not there.", "label": "missing_contents"}
-{"text": "I received the shipment, but the 12‑inch wooden picture frame is not there.", "label": "missing_contents"}
-{"text": "The parcel was delivered, but the 12‑inch wooden picture frame is missing.", "label": "missing_contents"}
-{"text": "The package was delivered, but the 2‑pack of wireless earbuds are missing.", "label": "missing_contents"}
-{"text": "I received the box, but the LED strip inside is gone.", "label": "missing_contents"}
-{"text": "The shipment arrived, but the 6‑pack of silicone kitchen utensils are missing.", "label": "missing_contents"}
-{"text": "The shipment arrived, but the 5‑piece set of crystal wine glasses is missing.", "label": "missing_contents"}
-{"text": "I got the box, but the 2‑pack of wireless earbuds are not in it.", "label": "missing_contents"}
-{"text": "I received the parcel, but the 1‑lb bag of premium chocolate chips is missing.", "label": "missing_contents"}
-{"text": "I got the package, but the 2‑lb bag of organic coffee is not in it.", "label": "missing_contents"}
-{"text": "The package was delivered, but the 8‑piece set of stainless steel measuring cups is missing.", "label": "missing_contents"}
-{"text": "I got the package, but the 4‑piece jewelry set is missing.", "label": "missing_contents"}
-{"text": "The package was delivered, but the 6‑pack of silicone kitchen utensils are not in it.", "label": "missing_contents"}
-{"text": "I got the shipment, but the 4‑pack of ceramic mugs are not in it.", "label": "missing_contents"}
-{"text": "The package arrived, but the 3‑pack of bamboo cutting boards is missing.", "label": "missing_contents"}
-{"text": "Package arrived, but the 12‑inch wooden frame is missing.", "label": "missing_contents"}
-{"text": "The package arrived, but the 2‑lb bag of organic coffee is missing.", "label": "missing_contents"}
-{"text": "I received the package, but the 3‑pack of bamboo cutting boards is not there.", "label": "missing_contents"}
-{"text": "The shipment arrived, but the 8‑piece set of stainless steel measuring cups is gone.", "label": "missing_contents"}
-{"text": "Package was open, the ice cream was melted.", "label": "perishable_spoiled"}
-{"text": "The salmon was brown and off, i can’t eat it.", "label": "perishable_spoiled"}
-{"text": "The mangoes were rotten, no way to use them.", "label": "perishable_spoiled"}
-{"text": "i got a bouquet that was wilted, no petals left.", "label": "perishable_spoiled"}
-{"text": "Order #4576: the blueberries were mushy, totally spoiled.", "label": "perishable_spoiled"}
-{"text": "The fresh salad was wilted, the lettuce was soggy.", "label": "perishable_spoiled"}
-{"text": "The ice cream was melted, the container was broken.", "label": "perishable_spoiled"}
-{"text": "The chocolate cake was soggy, the frosting collapsed.", "label": "perishable_spoiled"}
-{"text": "The fresh herbs were brown, the leaves were wilted.", "label": "perishable_spoiled"}
-{"text": "The chocolate truffles were soggy, the packaging was torn.", "label": "perishable_spoiled"}
-{"text": "The avocado was mushy, the skin was bruised.", "label": "perishable_spoiled"}
-{"text": "my roses are dead, i ordered them yesterday, i want a refund", "label": "perishable_spoiled"}
-{"text": "The fresh bread was stale, the crust was soft.", "label": "perishable_spoiled"}
-{"text": "The fresh herbs were wilted, no green left.", "label": "perishable_spoiled"}
-{"text": "The strawberries arrived half‑melted, I can’t eat them.", "label": "perishable_spoiled"}
-{"text": "The cheese was melted, the rind was gone.", "label": "perishable_spoiled"}
-{"text": "The fresh fruit basket was ruined, the apples were brown.", "label": "perishable_spoiled"}
-{"text": "The fresh cut flowers were dead, the stems were brown.", "label": "perishable_spoiled"}
-{"text": "No issues, just a slight delay.", "label": "not_a_claim"}
-{"text": "Got the book, but the cover was a bit torn. Still readable.", "label": "not_a_claim"}
-{"text": "Order #9876: the watch arrived, but the strap was a bit loose.", "label": "not_a_claim"}
-{"text": "Got the blender, but the packaging was a mess. Still works.", "label": "not_a_claim"}
-{"text": "Got the mug, but the lid was missing. Still works.", "label": "not_a_claim"}
-{"text": "No damage, just a delay.", "label": "not_a_claim"}
-{"text": "Received the shoes, but the box was torn. No damage to shoes.", "label": "not_a_claim"}
-{"text": "The product was fine, just a bit late.", "label": "not_a_claim"}
-{"text": "Got the phone, but the case was a bit scratched. Still works.", "label": "not_a_claim"}
-{"text": "Package arrived a day late, but still in good condition.", "label": "not_a_claim"}
-{"text": "Hey, the box was dented but the phone screen is fine. Thanks!", "label": "not_a_claim"}
-{"text": "The item is fine, just a little late.", "label": "not_a_claim"}
-{"text": "Shipping delay due to weather, no damage.", "label": "not_a_claim"}
-{"text": "Package was delayed, but no damage.", "label": "not_a_claim"}
-{"text": "Received the watch, but the strap was a bit loose. No damage.", "label": "not_a_claim"}
-{"text": "The product arrived, but the packaging was a bit rough.", "label": "not_a_claim"}
-{"text": "Received the headphones, but the case was dented. No damage.", "label": "not_a_claim"}
+{"text": "i stayed up all night checking the tracking, the package was marked delivered but the buyer says nothing shows up, i am so exhausted 😩", "label": "lost"}
+{"text": "pkg marked delivered w/ no rcvd", "label": "lost"}
+{"text": "i cant believe i never got my puzzle i was told it was delivered but i have no idea where it is no scans for weeks i need a refund", "label": "lost"}
+{"text": "tracking shows delivery on 11/15, customer reports no receipt, no further updates, carrier investigation pending", "label": "lost"}
+{"text": "omg u never got my coffee beans idk what happened u need help ASAP.", "label": "lost"}
+{"text": "I never got my jam jars 😡😠", "label": "lost"}
+{"text": "i have been chasing this for weeks, the customer says the baby blanket never arrived, i paid $45 for it, the carrier has no record, i am out of options and feeling utterly defeated", "label": "lost"}
+{"text": "order #987654321 was scanned as delivered but the customer reports nothing received", "label": "lost"}
+{"text": "i never got my headphones", "label": "lost"}
+{"text": "I ordered a cookbook from your store in late January, and the package was marked as delivered on February 2nd. I was home that day, but there was no package on my doorstep. I even asked my building manager, but he said no one left anything. I have been waiting for weeks and still have no sign of the book. I am very disappointed and would like a resolution.", "label": "lost"}
+{"text": "The tracking shows delivery on March 1st, but I have not received the beans. I have been waiting for weeks and have no idea where they are. Please help.", "label": "lost"}
+{"text": "I paid $45 for the running shoes, and the package was marked delivered on March 3rd, but I still have not received them. I have been waiting for weeks.", "label": "lost"}
+{"text": "I bought a wall clock as a gift for my sister. It was marked delivered on February 28th, but I have not seen it anywhere. I have been checking the mailbox and asking neighbors for weeks. I need to know where it is or get a replacement.", "label": "lost"}
+{"text": "Dear Customer Service, I am writing to inform you that the yoga mat I ordered (Order #12345) was marked as delivered on March 5th, yet I have not received it. I have checked with neighbors and the front desk, but nothing was left. Please investigate this matter urgently. Sincerely, Alex Johnson", "label": "lost"}
+{"text": "cust says no rcvd, pkg was marked delivered, no scans for 3 wks", "label": "lost"}
+{"text": "Order #98765: The leather belt was marked delivered on March 10th, but I have not received it. Please let me know what is happening.", "label": "lost"}
+{"text": "THIS IS UNBELIEVABLE! I ordered a baby blanket on February 20th and the tracking says it was delivered last week, but I have no idea where it is. I have searched everywhere and even asked my neighbors. I demand a full refund or a replacement immediately!", "label": "lost"}
+{"text": "I ordered a wooden stool last month and when it finally arrived, the front leg was split in half, and the paint was chipped off the entire surface; I had to take it to a carpenter to fix it, which cost me extra time and money.", "label": "damaged"}
+{"text": "cracked water bottle cap", "label": "damaged"}
+{"text": "guitar pedal bent and warped", "label": "damaged"}
+{"text": "Order #4578: The wall mirror came with a deep scratch across the frame. Order #4578: The glass is also warped.", "label": "damaged"}
+{"text": "the model train cost $120, shipped on 03/12, the gears are bent and the paint is peeling", "label": "damaged"}
+{"text": "The perfume bottle is shattered 😭💔", "label": "damaged"}
+{"text": "The bike helmet arrived with a dent in the visor and the foam padding is crushed; the original price was $120, but the safety is compromised.", "label": "damaged"}
+{"text": "Dear Customer Service, I received the ceramic lamp and the glass base is cracked all the way through, making it unsafe to use. Sincerely, Alex", "label": "damaged"}
+{"text": "what do i do about the watercolor that’s stained by water?", "label": "damaged"}
+{"text": "THIS IS ABSOLUTELY UNACCEPTABLE! The guitar pedal arrived with the footswitch bent and the entire unit warped from the shipping.", "label": "damaged"}
+{"text": "the perfume bottle leaked, the scent is ruined, i still want a refund", "label": "damaged"}
+{"text": "post office ruined my tea set, i will not use them again, THIS IS UNACCEPTABLE!", "label": "damaged"}
+{"text": "im getting a model train that is all bent and the wheels are not turning i cant even play with it", "label": "damaged"}
+{"text": "The leather journal’s cover is ripped, yet the pages are still intact.", "label": "damaged"}
+{"text": "the ceramic lamp was shattered, i cant even see the light", "label": "damaged"}
+{"text": "I paid $89.99 for the clock radio, but the speaker is dead and the unit won’t power on.", "label": "damaged"}
+{"text": "i’m up at 2am, the wall mirror is scratched all over, i can’t see my reflection, i feel like i’m losing my mind 😩", "label": "damaged"}
+{"text": "i spent $45 on a wooden stool, it arrived with a deep dent and a splinter that hurts my hand, i can’t use it for a week, the price was high and the quality is low, i need a refund or a replacement, this is unacceptable", "label": "damaged"}
+{"text": "rcvd the clock radio w/ a cracked screen, i miss the sound, i need a new one", "label": "damaged"}
+{"text": "pkg arrived w/ cracked pedal, cust upset", "label": "damaged"}
+{"text": "pkg rcvd 12/15, no knight, typo in label", "label": "missing_contents"}
+{"text": "order #4578 arrived, but the queen was missing", "label": "missing_contents"}
+{"text": "i got the set but the king piece was gone", "label": "missing_contents"}
+{"text": "THIS IS UNBELIEVABLE! I got the camera bag, but the strap was gone! I need a replacement ASAP!", "label": "missing_contents"}
+{"text": "I bought a tent as a gift for my sister. It arrived in perfect shape, but the rainfly was missing. She was disappointed because she needed it for the trip. I hope you can send the missing part soon.", "label": "missing_contents"}
+{"text": "Dear Customer Service, I received the chess set but the queen piece was not in the box. Please advise on how to resolve this. Thank you, Alex", "label": "missing_contents"}
+{"text": "Fwd: Missing part in my order – I received the drone with remote but the remote battery was not in the package. The drone works fine, but I cannot use it without the battery.", "label": "missing_contents"}
+{"text": "the knight was missing, the box was damaged, i’ll send a new one", "label": "missing_contents"}
+{"text": "pkg arrived cust rcvd w/ no board", "label": "missing_contents"}
+{"text": "I received the watch with spare strap but the strap was missing 😡😤", "label": "missing_contents"}
+{"text": "the box was intact, the knight was missing, the buyer says the package was damaged during transit, but the board is fine, so i still need to replace the piece", "label": "missing_contents"}
+{"text": "paint set arrived no brushes", "label": "missing_contents"}
+{"text": "Order #45789: The doll clothes arrived, but the shoes were not included. Order #45790: The tea sampler arrived, but the second tea bag was missing.", "label": "missing_contents"}
+{"text": "$45.00 shipped on 12/10, the knight piece was not in the package", "label": "missing_contents"}
+{"text": "I ordered a desk with screws and when it arrived, the top panel was fine but the screws were missing. I had to use a different set of screws from my toolbox, which was frustrating because I had planned to assemble it right away. I spent an extra hour searching for the right size, and it delayed my work. I hope you can send the missing screws soon.", "label": "missing_contents"}
+{"text": "The LEGO kit arrived with all bricks, but the instruction booklet was missing. The bricks are fine, but I cannot assemble the set without the guide.", "label": "missing_contents"}
+{"text": "i ordered a full chess set for $45, the box was fine, but the knight piece was gone, i checked the box, it was sealed, i opened it, no knight, i called the buyer, they said they didn't get it, i feel like i should refund them, i need to figure out how this happened", "label": "missing_contents"}
+{"text": "omg i got the watch but no strap u need to fix it ugh.", "label": "missing_contents"}
+{"text": "i just got the chess set, the box was fine, but the bishop was missing, i’m so tired, i can’t keep doing this, 😩", "label": "missing_contents"}
+{"text": "got the lipstick trio but no red shade", "label": "missing_contents"}
+{"text": "THIS IS UNACCEPTABLE! The basil plant I ordered arrived wilted and the leaves were brown and dry. I paid for fresh herbs, not a dead plant.", "label": "perishable_spoiled"}
+{"text": "Fwd: Order #12345 – The fresh pasta I received was soggy and had a foul odor. It was not edible.", "label": "perishable_spoiled"}
+{"text": "what do i do about the dead shrimp?", "label": "perishable_spoiled"}
+{"text": "Order #4578: the frozen dumplings arrived thawed and soggy", "label": "perishable_spoiled"}
+{"text": "pkg w/ cust rcvd, strawberries gone bad", "label": "perishable_spoiled"}
+{"text": "The cupcakes had a cracked box, but the frosting was melted and the cupcakes were ruined. The packaging was damaged, yet the product itself was unusable.", "label": "perishable_spoiled"}
+{"text": "Order 8923 was shipped on 2024-10-05. The package arrived on 2024-10-07. The tomatoes were rotten upon receipt.", "label": "perishable_spoiled"}
+{"text": "The tomatoes were overripe and the package was torn, but the main issue is that the tomatoes were rotten and could not be eaten.", "label": "perishable_spoiled"}
+{"text": "I bought a gift set of fresh pasta for my friend’s wedding. When it arrived, the pasta was soggy and had a bad odor, so I had to discard it. I was so upset because I had planned to use it for the celebration.", "label": "perishable_spoiled"}
+{"text": "I ordered a bouquet of tulips for my sister's birthday, and when I opened the package, the flowers were completely wilted and the stems were brittle. I had to throw them away because they were no longer usable. I was so disappointed because I had planned a surprise.", "label": "perishable_spoiled"}
+{"text": "I paid $45.99 for the smoked trout, but it arrived with a rotten smell and was completely inedible.", "label": "perishable_spoiled"}
+{"text": "The fresh pasta was soggy and the box was torn, but the pasta itself was moldy.", "label": "perishable_spoiled"}
+{"text": "I stayed up all night checking the tracking, the smoked trout had a fishy stench, the delivery was delayed, the box was dented, the fish was dead, I feel like I'm losing my mind 😩", "label": "perishable_spoiled"}
+{"text": "i got a live shrimp in a box and it was dead and smelled bad i cant use it", "label": "perishable_spoiled"}
+{"text": "The fresh pasta cost $8.50 and was mailed on 2024-11-12. It arrived soggy and unusable.", "label": "perishable_spoiled"}
+{"text": "melted butter, unusable", "label": "perishable_spoiled"}
+{"text": "The cupcakes are all soggy and stinky 😩😢", "label": "perishable_spoiled"}
+{"text": "tulips wilted 😭", "label": "perishable_spoiled"}
+{"text": "Order #987654321: The gouda cheese arrived with a strong, sour smell and the rind was soft and moldy. I cannot eat it.", "label": "perishable_spoiled"}
+{"text": "my frozen dumplings melted in the box", "label": "perishable_spoiled"}
+{"text": "omg the earbuds are good but i got them a few days late u can see the pics idk why it took so long but its fine.", "label": "not_a_claim"}
+{"text": "I bought a throw blanket as a gift for my sister. It arrived a few days late, but the blanket is soft and beautiful. She loved it and said it was exactly what she wanted.", "label": "not_a_claim"}
+{"text": "Order #12345 was delivered to the front porch as scheduled", "label": "not_a_claim"}
+{"text": "the package arrived with a dented box but the blender works perfectly.", "label": "not_a_claim"}
+{"text": "I paid $45.99 for the coffee grinder (Order #55667) and it arrived a few days late. The product is fine, just a bit delayed.", "label": "not_a_claim"}
+{"text": "Shipment logged on 2026-12-20. Package left USPS facility at 10:00 AM. Expected delivery by 2026-12-22.", "label": "not_a_claim"}
+{"text": "The earbuds (Order #77889) were a day late, but the outer packaging was crushed. The earbuds themselves are perfect, no damage.", "label": "not_a_claim"}
+{"text": "The package was delayed by a couple of days but has now been delivered. The outer box was slightly crushed, but the pajamas inside are intact.", "label": "not_a_claim"}
+{"text": "all good, thanks! 😊", "label": "not_a_claim"}
+{"text": "The outer box was crushed but the raincoat inside is fine, no damage to the product, just a dent on the cardboard.", "label": "not_a_claim"}
+{"text": "got the honey but it was a week late", "label": "not_a_claim"}
+{"text": "pkg sent w/ tracking. cust said it was fine.", "label": "not_a_claim"}
+{"text": "I stayed up all night checking the tracking, the scans stopped for three days, the neighbor said they saw it, I'm so tired, this is exhausting 😩", "label": "not_a_claim"}
+{"text": "The pajamas are great 😄👍", "label": "not_a_claim"}
+{"text": "delivery delayed but fine", "label": "not_a_claim"}
+{"text": "pkg arrived w/ no scans yesterday", "label": "not_a_claim"}
+{"text": "The cactus arrived fine, just a bit late", "label": "not_a_claim"}
+{"text": "The planner (Order #99001) was delayed by a few days, but the cover is fine.", "label": "not_a_claim"}
+{"text": "Dear Customer, I wanted to let you know that your raincoat order (Order #12345) was shipped on March 5th and arrived on March 10th. It was a bit delayed due to a weekend pause, but the package was received in good condition. Thank you for your patience. Best regards, Alex", "label": "not_a_claim"}
+{"text": "i sent the wrong size backpack for my order 11223 i think i got the 2nd size i need to return it pls help", "label": "not_a_claim"}

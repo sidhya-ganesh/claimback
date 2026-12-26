@@ -1,0 +1,29 @@
+{"text": "no delivery confirmation ever", "label": "lost", "reason": "No delivery confirmation doesn't say the package never came or how long it's been"}
+{"text": "i cant believe the post office didnt deliver the yoga mat i sent out last week", "label": "lost", "reason": "Sent only last week, so it hasn't been weeks"}
+{"text": "$30 coffee beans shipped on 12/01/2023, no trace since then", "label": "lost", "reason": "Doesn't say how long it has been since mailing"}
+{"text": "what do i do now that the headphones are gone?", "label": "lost", "reason": "'Gone' could mean never delivered or taken from the box"}
+{"text": "the puzzle was marked delivered, but the customer says the pieces are missing, the box was intact, the carrier says it was delivered to the wrong address, still no resolution", "label": "lost", "reason": "Contradicts itself: pieces missing from an intact box, but also delivered to the wrong address"}
+{"text": "the jam jars were marked delivered, but the pot was broken, no contents left", "label": "lost", "reason": "Package arrived with broken and absent contents, so not lost"}
+{"text": "missing bracelet 😠", "label": "lost", "reason": "Could be a package that never came or an item not in the box"}
+{"text": "the post office is a nightmare, they never deliver, i am furious about this whole situation!", "label": "lost", "reason": "Complaint about the post office with no specific shipment problem"}
+{"text": "no desk lamp arrived", "label": "lost", "reason": "Could mean the package never came or the lamp wasn't in the box"}
+{"text": "Fwd: Missing coffee beans Order #54321", "label": "lost", "reason": "Fragment: only the subject line of a forwarded email"}
+{"text": "The bracelet was marked delivered, but the box was broken and the clasp was missing. I have not received the bracelet at all, and the broken packaging is irrelevant.", "label": "lost", "reason": "Contradicts itself: describes a broken box and absent clasp, but says it never came"}
+{"text": "The sewing kit was marked delivered, but the needle was missing and the kit is incomplete.", "label": "lost", "reason": "Kit arrived without its needle, which is missing_contents"}
+{"text": "the leather journal arrived with a missing cover, the pages are fine but the cover is ripped, i still need to claim the full amount", "label": "damaged", "reason": "Contradicts itself: the cover is both missing and ripped"}
+{"text": "Fwd: Issue with tea set – The teapot arrived with a large dent in the handle and the lid is missing a screw.", "label": "damaged", "reason": "Dented teapot and an absent screw, and it's unclear if the main item counts as broken"}
+{"text": "what do i do about the missing knight?", "label": "missing_contents", "reason": "Doesn't say a package arrived, so it could be lost"}
+{"text": "missing knight 😠", "label": "missing_contents", "reason": "Doesn't say a package arrived, so it could be lost"}
+{"text": "the post office ruined my shipment, no knight, this is unacceptable!", "label": "missing_contents", "reason": "'Ruined my shipment' could mean the set is also broken"}
+{"text": "i got the ring but the band was not there i need it back pls", "label": "missing_contents", "reason": "A ring without its band doesn't make sense, so the problem is unclear"}
+{"text": "the basil plant was wilting and the pot was cracked", "label": "perishable_spoiled", "reason": "Wilting isn't clearly dead, and the cracked pot alone would be damaged"}
+{"text": "The basil plant was wilted, and the pot was broken.", "label": "perishable_spoiled", "reason": "Wilted isn't clearly dead, and the broken pot alone would be damaged"}
+{"text": "rcvd the basil plant w/ a broken pot, cust upset. need refund 12.00", "label": "perishable_spoiled", "reason": "Only the pot is broken, which is damaged"}
+{"text": "the post office ruined my shipment! they are a disgrace!", "label": "perishable_spoiled", "reason": "No product or spoilage mentioned"}
+{"text": "the order was shipped on time but the tracking number was misprinted and the carrier misread it", "label": "not_a_claim", "reason": "Doesn't say whether the package ever arrived"}
+{"text": "I can't believe how long this has taken, the package was supposed to be out by now, the customer is getting impatient, I spent $15 on expedited shipping, the carrier said it was delayed due to weather, I keep checking the status, and I'm still waiting for a scan", "label": "not_a_claim", "reason": "Doesn't say how long it has been without a scan, so it could be lost"}
+{"text": "The item cost $45. It was mailed on March 3rd.", "label": "not_a_claim", "reason": "Only a price and date, with nothing about what happened"}
+{"text": "should i offer a discount for the delay?", "label": "not_a_claim", "reason": "Doesn't say how long the delay is or whether the package arrived"}
+{"text": "this post office is a nightmare. they keep losing my packages!", "label": "not_a_claim", "reason": "Says packages keep getting lost, which points to lost"}
+{"text": "I CAN'T BELIEVE THIS! The blender I ordered (Order #98765) was supposed to arrive last week, but it only showed up today. I was waiting for it for days, and now I have to wait even longer. This is unacceptable!", "label": "not_a_claim", "reason": "Contradicts itself: it showed up today, but they still have to wait longer"}
+{"text": "Fwd: Order #33445 – Delivery Update", "label": "not_a_claim", "reason": "Fragment: only the subject line of a forwarded email"}
