@@ -139,7 +139,7 @@ def test_other_parentheses_are_left_alone(script, reply):
 def shipments(monkeypatch):
     check = MagicMock(return_value={"count": 3, "results": [
         {"shipment_id": "SHP-1", "error": "mailing_date is missing"},
-        {"shipment_id": "SHP-2", "verdict": "REFUSE", "wait_days": 11},
+        {"shipment_id": "SHP-2", "verdict": "REFUSE", "wait_days": 11, "blocking_reasons": []},
         {"shipment_id": "SHP-3", "verdict": "WAIT", "wait_days": 14}]})
     monkeypatch.setattr(agent, "check_all_problem_shipments", check)
     monkeypatch.setattr(agent, "list_problem_shipments", lambda seller_id: {"count": 3, "shipments": []})
@@ -194,3 +194,42 @@ def test_second_blank_reply_gives_up(script):
 
     assert answer == agent.INCOMPLETE
     assert create.call_count == 2
+
+
+# Rules for refused shipments
+def refusal(shipment_id, rule="4.3"):
+    return {"shipment_id": shipment_id, "verdict": "REFUSE", "wait_days": 0,
+            "blocking_reasons": [{"reason": "Shipment wasn't insured.", "rule": rule}]}
+
+
+@pytest.fixture
+def ask(script, monkeypatch):
+    """The agent's answer when the model runs one check, gets these results, then replies."""
+    def _ask(tool, results, reply):
+        monkeypatch.setattr(agent, "dispatch",
+                            lambda *args: results[0] if tool == "check_eligibility" else {"results": results})
+        monkeypatch.setattr(agent, "check_all_problem_shipments", lambda seller_id: {"results": results})
+        return script(message(tool=tool), message(reply))[0]
+    return _ask
+
+
+@pytest.mark.parametrize("reply", ["SHP-1 wasn't insured.", "SHP\u20111 wasn't insured.", "It wasn't insured."])
+def test_uncited_refusal_gets_its_rule(ask, reply):
+    assert ask("check_eligibility", [refusal("SHP-1")], reply) == (
+        reply + "\n\n**Rules behind this:**\n- SHP-1: Shipment wasn't insured [4.3].")
+
+
+@pytest.mark.parametrize("reply", ["SHP-1 wasn't insured [4.3].", "**SHP-1**\n- Not insured (4.3)"])
+def test_cited_refusal_is_not_repeated(ask, reply):
+    assert "Rules behind this" not in ask("check_eligibility", [refusal("SHP-1")], reply)
+
+
+def test_refusal_without_a_rule_adds_nothing(ask):
+    assert ask("check_eligibility", [refusal("SHP-1", rule=None)], "SHP-1 has a claim.") == "SHP-1 has a claim."
+
+
+def test_general_reply_only_adds_rules_for_uncited_refusals_it_names(ask):
+    answer = ask("check_all_problem_shipments", [refusal("SHP-1"), refusal("SHP-2"), refusal("SHP-3")],
+                 "SHP-1 wasn't insured [4.3].\nSHP-2 wasn't insured.\nThree were refused.")
+
+    assert answer.endswith("**Rules behind this:**\n- SHP-2: Shipment wasn't insured [4.3].")

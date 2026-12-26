@@ -105,9 +105,38 @@ def fix_citations(text):
     return re.sub(r"\((?:rule )?(\d\.\d(?:\.\d)?)\)", r"[\1]", text, flags=re.I)
 
 
+def plain_hyphens(text):
+    return re.sub("[\u2010-\u2015\u2212]", "-", text)         # the model often writes IDs with special hyphens
+
+
+def cites_rule_for(text, shipment_id):
+    """True if there's a [x.x] on a line with this ID, or after it and before the next shipment."""
+    sid = rf"\b{re.escape(shipment_id)}\b"
+    parts = re.findall(rf"(?m)^.*{sid}.*$", text) + re.findall(rf"(?s){sid}.*?(?=SHP-\d|\Z)", text)
+    return any(re.search(r"\[\d\.\d(?:\.\d)?\]", part) for part in parts)
+
+
+def add_refusal_rules(reply, refused, overview):
+    """Adds the reasons and rules for refused shipments the reply explains without citing a rule."""
+    plain = plain_hyphens(reply)
+    lines = []
+    for sid, r in refused.items():
+        reasons = [f"{b['reason'].rstrip('.')} [{b['rule']}]." for b in r["blocking_reasons"] if b["rule"]]
+        mentioned = re.search(rf"\b{re.escape(sid)}\b", plain)
+        if mentioned:
+            cited = cites_rule_for(plain, sid)
+        else:                                      # a general reply may just count refusals
+            cited = overview or re.search(r"\[\d\.\d(?:\.\d)?\]", plain)
+        if reasons and not cited:
+            lines.append(f"- {sid}: {' '.join(reasons)}")
+    if not lines:
+        return reply
+    return reply.rstrip() + "\n\n**Rules behind this:**\n" + "\n".join(lines)
+
+
 def add_waiting_shipments(reply, seller_id):
     """Adds shipments that can't be filed yet, with the date they can be, if the reply left them out."""
-    plain = re.sub("[\u2010-\u2015\u2212]", "-", reply)       # the model often writes IDs with special hyphens
+    plain = plain_hyphens(reply)
     lines = []
     for r in check_all_problem_shipments(seller_id)["results"]:
         if r.get("verdict") == "WAIT" and not re.search(rf"\b{re.escape(r['shipment_id'])}\b", plain):
@@ -145,6 +174,7 @@ def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
     overview = False                               # did the model look at all of the seller's shipments?
+    refused = {}                                   # refused shipments the model has seen, by ID
     options = {}                                   # extra model settings, set after a blank reply
     retried = False                                # one retry per question after a bad tool call
 
@@ -174,7 +204,7 @@ def run_agent(question, seller_id):
                     return INCOMPLETE
                 options = {"reasoning_effort": "low"}   # retry once, leaving more tokens for the answer
                 continue
-            reply = fix_citations(msg.content)
+            reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
             return add_waiting_shipments(reply, seller_id) if overview else reply
 
         messages.append(msg)
@@ -186,6 +216,9 @@ def run_agent(question, seller_id):
             unknown_tool = unknown_tool or tc.function.name not in TOOL_NAMES
             result = dispatch(tc.function.name, args, seller_id)
             log_event(seller_id, tc.function.name, args, result)
+            checks = {"check_eligibility": [result], "check_all_problem_shipments": result.get("results", [])}
+            refused.update({r["shipment_id"]: r for r in checks.get(tc.function.name, [])
+                            if r.get("verdict") == "REFUSE"})
             messages.append({"role": "tool", "tool_call_id": tc.id, "content": json.dumps(result)})
         if unknown_tool:                           # the model has the error; let it try once more
             if retried:
