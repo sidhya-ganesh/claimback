@@ -170,7 +170,7 @@ def preserved(path):
 def main():
     os.environ["CLAIMBACK_TODAY"] = TODAY     # set before the imports, so .env can't override it
     import tools
-    from agent import INCOMPLETE, RATE_LIMITED, UNAVAILABLE, run_agent
+    from agent import INCOMPLETE, RATE_LIMITED, TOOL_FAILED, UNAVAILABLE, run_agent
 
     expected = expected_from(tools.check_all_problem_shipments(SELLER)["results"])
     with open(RULES_FILE) as f:
@@ -193,7 +193,7 @@ def main():
                 stopped = True
                 table.append((n, "All checks", None, "rate limited"))
                 continue
-            rows = grade(item, reply, claims, expected, sections, (INCOMPLETE, UNAVAILABLE))
+            rows = grade(item, reply, claims, expected, sections, (INCOMPLETE, TOOL_FAILED, UNAVAILABLE))
             table += [(n, *row) for row in rows]
 
     marks = {True: "PASS", False: "FAIL", None: "NOT RUN"}

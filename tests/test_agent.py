@@ -59,3 +59,56 @@ def test_groq_errors_return_a_clear_message(monkeypatch, error, expected, after_
     monkeypatch.setattr(agent, "log_event", MagicMock())
 
     assert agent.run_agent("question", "seller_test") == expected
+
+
+# Rejected tool calls
+def rejection(nested=True):
+    error = {"message": "attempted to call tool 'check_eligibility...' which was not in request.tools",
+             "code": "tool_use_failed"}
+    return groq.BadRequestError("rejected", response=httpx.Response(400, request=REQUEST),
+                                body={"error": error} if nested else error)
+
+
+@pytest.fixture
+def script(monkeypatch):
+    """Runs the agent against scripted model replies; returns its answer and the mocked model call."""
+    def _script(*replies):
+        create = MagicMock(side_effect=list(replies))
+        monkeypatch.setattr(agent.client.chat.completions, "create", create)
+        monkeypatch.setattr(agent, "log_event", MagicMock())
+        return agent.run_agent("question", "seller_test"), create
+    return _script
+
+
+@pytest.mark.parametrize("nested", [True, False])
+def test_rejected_tool_call_is_sent_back_and_retried(script, nested):
+    answer, create = script(rejection(nested), message("All good."))
+
+    assert answer == "All good."
+    sent = create.call_args.kwargs["messages"][-1]["content"]
+    assert "check_eligibility..." in sent and "check_all_problem_shipments" in sent
+
+
+def test_unknown_tool_is_sent_back_and_retried(script):
+    answer, create = script(message(tool="made_up"), message("All good."))
+
+    assert answer == "All good."
+    assert "Unknown tool" in create.call_args.kwargs["messages"][-1]["content"]
+
+
+@pytest.mark.parametrize("first", [rejection(), message(tool="made_up")])
+@pytest.mark.parametrize("second", [rejection(), message(tool="made_up")])
+def test_second_bad_tool_call_gives_an_accurate_message(script, first, second):
+    answer, create = script(first, second)
+
+    assert answer == "Something went wrong checking your shipments. Please try again."
+    assert create.call_count == 2
+
+
+def test_other_bad_requests_are_not_retried(script):
+    error = groq.BadRequestError("too long", response=httpx.Response(400, request=REQUEST),
+                                 body={"error": {"message": "too long", "code": "context_length_exceeded"}})
+    answer, create = script(error)
+
+    assert answer == agent.UNAVAILABLE
+    assert create.call_count == 1
