@@ -234,3 +234,10 @@ def test_general_reply_only_adds_rules_for_uncited_refusals_it_names(ask):
                  "SHP-1 wasn't insured [4.3].\nSHP-2 wasn't insured.\nThree were refused.")
 
     assert answer.endswith("**Rules behind this:**\n- SHP-2: Shipment wasn't insured [4.3].")
+
+
+def test_reasoning_effort_goes_back_to_normal_after_the_retry(script):
+    answer, create = script(message(""), message(tool="made_up"), message("Done."))
+
+    assert answer == "Done."
+    assert [c.kwargs.get("reasoning_effort") for c in create.call_args_list] == [None, "low", None]
