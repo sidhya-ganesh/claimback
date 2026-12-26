@@ -1,4 +1,5 @@
 """Tests for the agent loop with a scripted model. No API key or network needed."""
+import json
 import sys
 from datetime import date
 from pathlib import Path
@@ -20,8 +21,8 @@ def fixed_date(monkeypatch):
     monkeypatch.setenv("CLAIMBACK_TODAY", "2026-12-25")
 
 
-def message(content=None, tool=None, finish_reason="stop"):
-    calls = [SimpleNamespace(id="1", function=SimpleNamespace(name=tool, arguments="{}"))] if tool else None
+def message(content=None, tool=None, finish_reason="stop", arguments="{}"):
+    calls = [SimpleNamespace(id="1", function=SimpleNamespace(name=tool, arguments=arguments))] if tool else None
     choice = SimpleNamespace(message=SimpleNamespace(content=content, tool_calls=calls), finish_reason=finish_reason)
     return SimpleNamespace(choices=[choice], usage=SimpleNamespace(completion_tokens=5))
 
@@ -250,3 +251,81 @@ def test_reasoning_effort_goes_back_to_normal_after_the_retry(script):
 
     assert answer == "Done."
     assert [c.kwargs.get("reasoning_effort") for c in create.call_args_list] == [None, "low", None]
+
+
+# Too many single checks, and the round limit
+def check(shipment_id):
+    return message(tool="check_eligibility", arguments=json.dumps({"shipment_id": shipment_id}))
+
+
+@pytest.fixture
+def records(monkeypatch):
+    """Five problem shipments that can be filed, and SHP-9, which was delivered. Returns the check_all mock."""
+    ids = [f"SHP-{n}" for n in range(1, 6)]
+
+    def result(shipment_id):
+        verdict = "FILE" if shipment_id in ids else "REFUSE"
+        return {"shipment_id": shipment_id, "verdict": verdict, "blocking_reasons": []}
+
+    check_all = MagicMock(side_effect=lambda seller_id: {"count": 5, "results": [result(i) for i in ids]})
+    monkeypatch.setattr(agent, "check_all_problem_shipments", check_all)
+    monkeypatch.setattr(agent, "check_eligibility", lambda shipment_id, seller_id: result(shipment_id))
+    monkeypatch.setattr(agent, "list_problem_shipments",
+                        lambda seller_id: {"count": 5, "shipments": [{"shipment_id": i} for i in ids]})
+    monkeypatch.setattr(agent, "draft_claim",
+                        lambda shipment_id, seller_id: {"drafted": True, "claim": {"shipment_id": shipment_id}})
+    monkeypatch.setattr(agent, "draft_all_fileable", lambda seller_id: {
+        "drafted": [{"shipment_id": i} for i in ids], "already_drafted": []})
+    return check_all
+
+
+def last_tool_result(create):
+    return json.loads([m for m in create.call_args.kwargs["messages"]
+                       if isinstance(m, dict) and m["role"] == "tool"][-1]["content"])
+
+
+def test_three_single_checks_run_normally(script, records):
+    _, create = script(check("SHP-1"), check("SHP-2"), check("SHP-3"), message("Done."))
+
+    assert last_tool_result(create)["shipment_id"] == "SHP-3"
+    records.assert_not_called()
+
+
+def test_fourth_single_check_becomes_a_check_of_everything(script, records):
+    _, create = script(check("SHP-1"), check("SHP-2"), check("SHP-3"), check("SHP-4"), message("Done."))
+
+    result = last_tool_result(create)
+    assert result["count"] == 5 and "requested" not in result
+    records.assert_called_with("seller_test")
+    _, tool, args, _ = agent.log_event.call_args.args
+    assert (tool, args) == ("check_all_problem_shipments", {"instead_of_checking": "SHP-4"})
+
+
+def test_swapped_check_still_answers_for_a_delivered_shipment(script, records):
+    _, create = script(check("SHP-1"), check("SHP-2"), check("SHP-3"), check("SHP-9"), message("Done."))
+
+    assert last_tool_result(create)["requested"]["shipment_id"] == "SHP-9"
+
+
+def test_round_limit_says_what_was_checked_and_drafted(script, records):
+    draft = message(tool="draft_claim", arguments='{"shipment_id": "SHP-2"}')
+    other = [message(tool="search_rules", arguments='{"query": "x"}')] * 6
+    agent.search_rules.return_value = {"results": []}
+
+    answer, _ = script(check("SHP-1"), draft, *other)
+
+    assert answer == ("I ran out of steps before finishing. Checked: SHP-1, SHP-2. "
+                      "Not checked: SHP-3, SHP-4, SHP-5. Drafts saved for your approval: SHP-2.")
+
+
+def test_round_limit_after_drafting_everything(script, records):
+    answer, _ = script(*[message(tool="draft_all_fileable")] + [message(tool="list_problem_shipments")] * 7)
+
+    everything = "SHP-1, SHP-2, SHP-3, SHP-4, SHP-5"
+    assert answer.endswith(f"Checked: {everything}. Not checked: none. Drafts saved for your approval: {everything}.")
+
+
+def test_model_cannot_choose_a_seller_or_approve():
+    assert "seller_id" not in json.dumps(agent.TOOLS)
+    assert "approve_claim" not in agent.TOOL_NAMES
+    assert "draft_all_fileable" in agent.TOOL_NAMES

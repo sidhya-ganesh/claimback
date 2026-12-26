@@ -13,7 +13,7 @@ SECTIONS = {"1.4", "1.2.4", "4.3"}
 
 
 @pytest.mark.parametrize("reply, ok", [
-    ("Hello", True), ("", False), ("  \n", False), (None, False), ("Gave up.", False)])
+    ("Hello", True), ("", False), ("  \n", False), (None, False), ("Gave up.", False), ("Gave up. Checked: SHP-1.", False)])
 def test_not_blank(reply, ok):
     assert ev.check_not_blank(reply, ("Gave up.",))[0] is ok
 
