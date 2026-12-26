@@ -122,6 +122,14 @@ def test_other_bad_requests_are_not_retried(script):
     ("File online (1.5.1).", "File online [1.5.1]."),
     ("Too late 【1.4】 and (4.3)", "Too late [1.4] and [4.3]"),
     ("Already right [4.3]", "Already right [4.3]"),
+    ("Proof of value \u2013 rule 3.2.", "Proof of value \u2013 rule [3.2]."),
+    ("Proof of value \u2014 3.2", "Proof of value \u2014 [3.2]"),
+    ("Proof of value - 3.2", "Proof of value - [3.2]"),
+    ("See Section 1.5.1 online", "See Section [1.5.1] online"),
+    ("Not insured (4.3 covers this)", "Not insured ([4.3] covers this)"),
+    ("Missing two (rules 3.1 and 2.0)", "Missing two [3.1] and [2.0]"),
+    ("Missing two (3.1, 2.0)", "Missing two [3.1], [2.0]"),
+    ("Already right: rule [4.3] \u2013 [1.4]", "Already right: rule [4.3] \u2013 [1.4]"),
     ("Special spaces (rule\u00a03.1) (rule\u202f4.3)", "Special spaces [3.1] [4.3]"),
     ("Find the receipt (rule 3.1) or (Rule 1.5.1)", "Find the receipt [3.1] or [1.5.1]"),
 ])
@@ -130,7 +138,8 @@ def test_citations_use_square_brackets(script, reply, expected):
 
 
 @pytest.mark.parametrize("reply", [
-    "(receipt or invoice)", "($4.30)", "(180.47)", "(4.3 lbs)", "(14 days)", "(2)", "(SHP-1006)", "(1.2.3.4)"])
+    "(receipt or invoice)", "($4.30)", "(180.47)", "(4.3 lbs)", "(14 days)", "(2)", "(SHP-1006)", "(1.2.3.4)",
+    "Weight - 2.5 lbs", "Up \u2013 2.5%", "1.5-2.5", "1.5\u20132.5", "$180.47 - $4.30", "SHP-1006", "Version 3.2"])
 def test_other_parentheses_are_left_alone(script, reply):
     assert script(message(reply))[0] == reply
 

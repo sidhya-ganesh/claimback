@@ -99,10 +99,21 @@ def log_event(seller_id, tool, args, result):
             "seller_id": seller_id, "tool": tool, "args": args, "result": result,
         }) + "\n")
 
+# A section number like 3.2 or 1.5.1, but not a measurement like 4.3 lbs or 2.5%
+SECTION = r"\d\.\d(?:\.\d)?(?![\w%]|\.\d|\s*(?:lbs?|pounds?|oz|ounces?|kg|days?|hours?|miles?|percent)\b)"
+JOINER = r"\s*(?:,\s*(?:and\b|or\b)?|and\b|or\b|&|/)\s*"
+# what can introduce a citation: "rule", "section", "(" or a dash (but not a hyphen inside a word or range)
+LEAD = r"(?:\b(?:rules?|sections?|sec\.)|§|\(|(?<!\w)-|(?<!\d)[\u2012-\u2015])[\s:*]*"
+
+
 def fix_citations(text):
-    """Puts citations in [4.3] form. The rules' section numbers are single digits, like 4.3 or 1.5.1."""
+    """Puts cited section numbers in [3.2] form, however the model introduced them."""
     text = text.replace("【", "[").replace("】", "]")
-    return re.sub(r"\((?:rule\s+)?(\d\.\d(?:\.\d)?)\)", r"[\1]", text, flags=re.I)
+    text = re.sub(rf"\[[^\]]*\]|({LEAD})({SECTION}(?:{JOINER}{SECTION})*)",      # skip anything already in [ ]
+                  lambda m: m[1] + re.sub(rf"({SECTION})", r"[\1]", m[2]) if m[1] else m[0],
+                  text, flags=re.I)
+    cited = r"\[\d\.\d(?:\.\d)?\]"                 # then drop parentheses around citations: ([4.3]) or (rule [4.3])
+    return re.sub(rf"\((?:(?:rules?|sections?|sec\.|§)\s*)?({cited}(?:{JOINER}{cited})*)\)", r"\1", text, flags=re.I)
 
 
 def plain_hyphens(text):
