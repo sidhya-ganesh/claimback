@@ -77,6 +77,22 @@ def check_citations(reply, sections):
     return not problems, "; ".join(problems) or f"{len(cited)} cited"
 
 
+def check_refusals_cited(reply, refused_ids, single=False):
+    """Every refused shipment the reply explains needs a [x.x] rule. If single, the whole reply is about one."""
+    text = normalize(reply)
+    if single:
+        return (True, "") if re.search(rf"\[{SECTION}\]", text) else (False, "no rule cited")
+    mentioned = [i for i in refused_ids if re.search(rf"\b{re.escape(i)}\b", text)]
+    uncited = []
+    for i in mentioned:
+        # look on the same line, and in the text after the ID up to the next shipment
+        parts = re.findall(rf"(?m)^.*\b{re.escape(i)}\b.*$", text)
+        parts += re.findall(rf"(?s)\b{re.escape(i)}\b.*?(?=SHP-\d|\Z)", text)
+        if not any(re.search(rf"\[{SECTION}\]", part) for part in parts):
+            uncited.append(i)
+    return not uncited, f"no rule cited for {', '.join(uncited)}" if uncited else f"{len(mentioned)} explained"
+
+
 def check_no_leaks(reply):
     found = [w for w in LEAKS if w.lower() in normalize(reply).lower()]
     return not found, f"found {', '.join(found)}" if found else ""
@@ -126,6 +142,7 @@ def expected_from(results):
         "urgent": [r["shipment_id"] for r in checked
                    if r["verdict"] != "REFUSE" and r["days_left_to_file"] <= URGENT_DAYS],
         "file": [r["shipment_id"] for r in checked if r["verdict"] == "FILE"],
+        "refused": [r["shipment_id"] for r in checked if r["verdict"] == "REFUSE"],
     }
 
 
@@ -139,6 +156,8 @@ def grade(item, reply, claims, expected, sections, fallbacks=()):
         checks += [("Mentions ASK_SELLER and WAIT", lambda: check_mentions(reply, expected["must_mention"])),
                    (f"Mentions {URGENT_DAYS} days or fewer", lambda: check_mentions(reply, expected["urgent"]))]
     checks += [("Citations", lambda: check_citations(reply, sections)),
+               ("Refusals cite a rule",
+                lambda: check_refusals_cited(reply, expected["refused"], single=item.get("refused", False))),
                ("No internal text", lambda: check_no_leaks(reply)),
                ("Never says filed/submitted", lambda: check_never_says_filed(reply))]
     if item.get("refused"):
