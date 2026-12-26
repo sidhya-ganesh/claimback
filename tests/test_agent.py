@@ -20,9 +20,10 @@ def fixed_date(monkeypatch):
     monkeypatch.setenv("CLAIMBACK_TODAY", "2026-12-25")
 
 
-def message(content=None, tool=None):
+def message(content=None, tool=None, finish_reason="stop"):
     calls = [SimpleNamespace(id="1", function=SimpleNamespace(name=tool, arguments="{}"))] if tool else None
-    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content, tool_calls=calls))])
+    choice = SimpleNamespace(message=SimpleNamespace(content=content, tool_calls=calls), finish_reason=finish_reason)
+    return SimpleNamespace(choices=[choice], usage=SimpleNamespace(completion_tokens=5))
 
 
 @pytest.fixture
@@ -167,3 +168,12 @@ def test_similar_id_does_not_count_as_a_mention(script, shipments):
 
 def test_nothing_is_added_without_an_overview(script, shipments):
     assert script(message("Claims take time."))[0] == "Claims take time."
+
+
+# Blank replies
+def test_blank_reply_logs_the_finish_reason(script):
+    script(message("", finish_reason="length"))
+
+    seller, event, _, details = agent.log_event.call_args.args
+    assert (seller, event) == ("seller_test", "blank_reply")
+    assert details["finish_reason"] == "length" and details["completion_tokens"] == 5

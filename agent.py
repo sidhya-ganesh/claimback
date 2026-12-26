@@ -118,6 +118,16 @@ def add_waiting_shipments(reply, seller_id):
     return reply.rstrip() + "\n\n**Too early to file:**\n" + "\n".join(lines)
 
 
+def log_blank_reply(seller_id, response):
+    """Records why the model returned nothing, e.g. finish_reason 'length' means it ran out of tokens."""
+    choice, usage = response.choices[0], response.usage
+    details = {"finish_reason": choice.finish_reason,
+               "completion_tokens": usage.completion_tokens if usage else None,
+               "reasoning_chars": len(getattr(choice.message, "reasoning", None) or "")}
+    print(f"  !! Blank reply: {details}")
+    log_event(seller_id, "blank_reply", {}, details)
+
+
 def rejected_tool_call(error):
     """Groq's explanation if it rejected the model's tool call, or None for any other error."""
     if not isinstance(error, BadRequestError):
@@ -158,6 +168,7 @@ def run_agent(question, seller_id):
 
         if not msg.tool_calls:
             if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
+                log_blank_reply(seller_id, response)
                 return INCOMPLETE
             reply = fix_citations(msg.content)
             return add_waiting_shipments(reply, seller_id) if overview else reply
