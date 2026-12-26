@@ -1,11 +1,11 @@
 import json
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from groq import APIError, BadRequestError, Groq, RateLimitError
 from tools import (draft_claim,list_problem_shipments, lookup_shipment, check_eligibility,
-                   check_all_problem_shipments, search_rules)
+                   check_all_problem_shipments, search_rules, today)
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-20b"
@@ -74,6 +74,7 @@ TOOLS = [
                        "required": ["query"]}}},
 ]
 TOOL_NAMES = [t["function"]["name"] for t in TOOLS]
+OVERVIEW_TOOLS = {"check_all_problem_shipments", "list_problem_shipments"}   # used for general questions
 
 
 def dispatch(name, args, seller_id):
@@ -104,6 +105,19 @@ def fix_citations(text):
     return re.sub(r"\((\d\.\d(?:\.\d)?)\)", r"[\1]", text)
 
 
+def add_waiting_shipments(reply, seller_id):
+    """Adds shipments that can't be filed yet, with the date they can be, if the reply left them out."""
+    plain = re.sub("[\u2010-\u2015\u2212]", "-", reply)       # the model often writes IDs with special hyphens
+    lines = []
+    for r in check_all_problem_shipments(seller_id)["results"]:
+        if r.get("verdict") == "WAIT" and not re.search(rf"\b{re.escape(r['shipment_id'])}\b", plain):
+            ready = today() + timedelta(days=r["wait_days"])
+            lines.append(f"- {r['shipment_id']} can be filed starting {ready:%B} {ready.day}, {ready.year} [1.4].")
+    if not lines:
+        return reply
+    return reply.rstrip() + "\n\n**Too early to file:**\n" + "\n".join(lines)
+
+
 def rejected_tool_call(error):
     """Groq's explanation if it rejected the model's tool call, or None for any other error."""
     if not isinstance(error, BadRequestError):
@@ -120,6 +134,7 @@ def rejected_tool_call(error):
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
+    overview = False                               # did the model look at all of the seller's shipments?
     retried = False                                # one retry per question after a bad tool call
 
     for _ in range(MAX_TOOL_ROUNDS):
@@ -144,13 +159,15 @@ def run_agent(question, seller_id):
         if not msg.tool_calls:
             if not (msg.content or "").strip():    # e.g. it used up its tokens before answering
                 return INCOMPLETE
-            return fix_citations(msg.content)
+            reply = fix_citations(msg.content)
+            return add_waiting_shipments(reply, seller_id) if overview else reply
 
         messages.append(msg)
         unknown_tool = False
         for tc in msg.tool_calls:
             args = json.loads(tc.function.arguments or "{}")
             print(f"  -> {tc.function.name}({args})")
+            overview = overview or tc.function.name in OVERVIEW_TOOLS
             unknown_tool = unknown_tool or tc.function.name not in TOOL_NAMES
             result = dispatch(tc.function.name, args, seller_id)
             log_event(seller_id, tc.function.name, args, result)

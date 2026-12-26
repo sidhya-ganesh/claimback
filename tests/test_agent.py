@@ -1,5 +1,6 @@
 """Tests for the agent loop with a scripted model. No API key or network needed."""
 import sys
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
@@ -129,3 +130,40 @@ def test_citations_use_square_brackets(script, reply, expected):
     "(receipt or invoice)", "($4.30)", "(180.47)", "(4.3 lbs)", "(14 days)", "(2)", "(SHP-1006)", "(1.2.3.4)"])
 def test_other_parentheses_are_left_alone(script, reply):
     assert script(message(reply))[0] == reply
+
+
+# Shipments that have to wait
+@pytest.fixture
+def shipments(monkeypatch):
+    check = MagicMock(return_value={"count": 3, "results": [
+        {"shipment_id": "SHP-1", "error": "mailing_date is missing"},
+        {"shipment_id": "SHP-2", "verdict": "REFUSE", "wait_days": 11},
+        {"shipment_id": "SHP-3", "verdict": "WAIT", "wait_days": 14}]})
+    monkeypatch.setattr(agent, "check_all_problem_shipments", check)
+    monkeypatch.setattr(agent, "list_problem_shipments", lambda seller_id: {"count": 3, "shipments": []})
+    monkeypatch.setattr(agent, "today", lambda: date(2026, 12, 25))
+    return check
+
+
+@pytest.mark.parametrize("tool", ["check_all_problem_shipments", "list_problem_shipments"])
+def test_waiting_shipment_is_added_with_its_date(script, shipments, tool):
+    answer, _ = script(message(tool=tool), message("Nothing is urgent."))
+
+    assert answer == ("Nothing is urgent.\n\n**Too early to file:**\n"
+                      "- SHP-3 can be filed starting January 8, 2027 [1.4].")
+    shipments.assert_called_with("seller_test")
+
+
+@pytest.mark.parametrize("reply", ["SHP-3 has to wait.", "**SHP\u20113** has to wait."])
+def test_waiting_shipment_is_not_repeated(script, shipments, reply):
+    assert script(message(tool="check_all_problem_shipments"), message(reply))[0] == reply
+
+
+def test_similar_id_does_not_count_as_a_mention(script, shipments):
+    answer, _ = script(message(tool="check_all_problem_shipments"), message("SHP-30 is fine."))
+
+    assert "- SHP-3 can be filed" in answer
+
+
+def test_nothing_is_added_without_an_overview(script, shipments):
+    assert script(message("Claims take time."))[0] == "Claims take time."
