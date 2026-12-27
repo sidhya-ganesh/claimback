@@ -63,8 +63,18 @@ if __name__ == "__main__":
     shipments = [make_shipment(i) for i in range(100)]
     for s in shipments:   # separate loop, so the random values above stay the same
         s["destination_type"] = "military" if random.random() < 0.05 else "domestic"
-    with open("data/shipments.json", "w") as f:
-        json.dump(shipments, f, indent=2)
+# A few delivered shipments whose notes describe a problem, for find_missed_claims to catch.
+# No random calls here, so every other shipment stays exactly the same.
+MISSED_NOTES = [
+    "customer says it never arrived even though tracking says delivered, checked with neighbors too",
+    "buyer emailed: box showed up but the necklace wasn't inside",
+    "tracking says delivered but customer never got it, it's been 2 weeks",
+]
+delivered_b = [s for s in shipments if s["status"] == "delivered" and s["seller_id"] == "seller_b"]
+for s, note in zip(delivered_b, MISSED_NOTES):
+    s["seller_note"] = note
+with open("data/shipments.json", "w") as f:
+    json.dump(shipments, f, indent=2)
 
     by_status = {}
     for s in shipments:

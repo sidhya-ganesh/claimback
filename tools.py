@@ -181,7 +181,8 @@ def check_all_problem_shipments(seller_id):
     order = {"ASK_SELLER": 0, "FILE": 1, "WAIT": 2, "REFUSE": 3}
     # errors have no verdict or deadline; list them first because the seller has to act
     results.sort(key=lambda r: (-1, 0) if "error" in r else (order[r["verdict"]], r["days_left_to_file"]))
-    return {"count": len(results), "results": results}
+    return {"count": len(results), "results": results,
+        "possible_missed_claims": find_missed_claims(seller_id)["shipments"]}
 
 def find_missed_claims(seller_id):
     """Shipments whose status isn't a problem, but whose note confidently describes one."""

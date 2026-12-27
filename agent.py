@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 from groq import APIError, BadRequestError, Groq, RateLimitError
 from tools import (draft_all_fileable, draft_claim, list_problem_shipments, lookup_shipment, check_eligibility,
-                   check_all_problem_shipments, search_rules, today)
+                   check_all_problem_shipments, search_rules, today, find_missed_claims, READABLE)
 load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 MODEL = "openai/gpt-oss-20b"
@@ -20,6 +20,7 @@ OUT_OF_STEPS = "I ran out of steps before finishing."
 SYSTEM = """You help small online sellers find USPS shipments they may be owed money for.
 Rules you must follow:
 - For questions about all of the seller's shipments, call check_all_problem_shipments once.
+- possible_missed_claims are shipments marked delivered whose seller note describes a problem. Mention them as worth a second look, not as eligible claims, and never draft them.
 - For one shipment, call check_eligibility. Never decide eligibility yourself.
 - Follow each result's verdict and next_step exactly. If the verdict is REFUSE, never suggest gathering documents.
 - Cite each reason with the rule attached to it in the result, never a different one.
@@ -215,6 +216,18 @@ def wants_draft_all(question):
     names_one = re.search(r"\bshp-\d+", q)
     return bool(asks_to_draft and means_all and not names_one)
 
+def add_missed_claims(reply, seller_id):
+    """If the model left out possible missed claims, code adds them."""
+    plain = reply
+    for dash in ("\u2010", "\u2011", "\u2012", "\u2013", "\u2014"):   # lookalike hyphens the model uses
+        plain = plain.replace(dash, "-")
+    missed = [m for m in find_missed_claims(seller_id)["shipments"] if m["shipment_id"] not in plain]
+    if not missed:
+        return reply
+    lines = [f"- {m['shipment_id']} is marked delivered, but your note sounds like "
+             f"{READABLE[m['note_says']]}. Check whether there's a claim to file." for m in missed]
+    return reply + "\n\n**Worth a second look:**\n" + "\n".join(lines)
+
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
@@ -269,8 +282,7 @@ def run_agent(question, seller_id):
                 options = {"max_completion_tokens": 8192}   # more room for the answer on the retry
                 continue
             reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
-            return add_waiting_shipments(reply, seller_id) if overview else reply
-
+            return add_missed_claims(add_waiting_shipments(reply, seller_id), seller_id) if overview else reply
         messages.append(msg)
         unknown_tool = False
         for tc in msg.tool_calls:
