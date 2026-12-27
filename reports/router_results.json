@@ -1,0 +1,8 @@
+{
+  "model": "router",
+  "accuracy": 0.948,
+  "macro_f1": 0.947,
+  "ms_per_note": 10.6,
+  "sent_to_llm": 0.258,
+  "cost_per_1000_notes_usd": 0.0018
+}
