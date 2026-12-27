@@ -367,8 +367,44 @@ So the plan is to use both: DistilBERT labels every note, and only the ones it's
 
 ---
 
+## Day 7 (Dec 27): routing hard notes to the LLM
+
+### Does confidence actually mean anything?
+Routing only works if the model is less sure when it's wrong. I checked on validation: DistilBERT averaged 0.95 confidence when it was right and 0.81 when it was wrong. So there's a signal, but 0.81 is still pretty confident. The model is often confidently wrong, which is common when you fine-tune on a small dataset.
+
+That meant a normal-looking threshold wouldn't be enough. At 0.9, it only sent 18% of notes to the LLM and was still just 89% right on the rest. I tried higher thresholds, all on validation:
+
+| Threshold | Sent to LLM | Accuracy on the notes DistilBERT keeps |
+|---|---|---|
+| 0.90 | 18% | 89.2% |
+| 0.95 | 31% | 93.5% |
+| 0.97 | 40% | 96.3% |
+| 0.99 | 79% | 100% |
+
+I picked 0.95: it keeps about 70% of notes local while sending the hardest 30% to the LLM. Going higher bought a couple of points at the cost of a lot more LLM calls, and at 0.99 I might as well use the LLM for everything.
+
+### The result
+I measured the router once on the test set. The LLM had already labeled every test note the day before and I'd saved those labels, so this step didn't need a single new Groq call.
+
+| Model | Test macro F1 | Sent to the LLM | Cost per 1,000 notes |
+|---|---|---|---|
+| TF-IDF | 0.835 | 0% | free |
+| DistilBERT | 0.895 | 0% | free |
+| Router | 0.947 | 26% | about $0.002 |
+| LLM only | 0.958 | 100% | about $0.007 |
+
+The router gets within about a point of the LLM while making 74% fewer LLM calls. When DistilBERT kept a note, it was right 97% of the time.
+
+The detail I found most interesting: the LLM only got 88% of the 25 notes it was sent, well below its 96% overall. The notes DistilBERT was unsure about were genuinely hard, for both models. That's a sign the confidence score was picking out the right notes.
+
+The same caveat from yesterday applies: the LLM wrote the test notes, so its share of the score is a bit inflated.
+
+### Why this design is right for ClaimBack
+Cost turned out not to matter much, since the LLM is nearly free. What matters is that a seller uploading 2,000 shipments would hit Groq's daily limit almost immediately if every note went to the LLM. With the router, about three quarters of notes never leave the server, and the LLM only sees the hard ones. Sending easy cases to a small model and hard ones to a big model is called a cascade, and it's a common way to get most of a big model's accuracy without paying for it on every request.
+
+---
+
 ## Next
-- Route low-confidence notes from DistilBERT to the LLM, and measure how many notes go to each
 - A test set from a different source, so the LLM isn't grading notes it wrote
 - Connect the classifier to the agent
 - Known gaps: COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
