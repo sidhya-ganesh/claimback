@@ -388,11 +388,18 @@ def test_empty_note_is_skipped(monkeypatch):
 
 def test_note_never_changes_the_verdict(monkeypatch):
     monkeypatch.setenv("CLAIMBACK_TODAY", "2026-12-25")
+    eligible = note_ship(
+        shipment_id="SHP-T2", status="damaged", mailing_date="2026-12-01",
+        service="Priority Mail", insured=True, insurance_amount=100.0, declared_value=80.0,
+        existing_claim=False, destination_type="domestic",
+        documents={"proof_of_value": True, "mailing_receipt": True,
+                   "packaging_kept": True, "photos": True})
+    monkeypatch.setattr(tools, "SHIPMENTS", {"SHP-T2": eligible})
     monkeypatch.setattr(tools, "classify_note", fake_classifier("not_a_claim"))
-    r = tools.check_eligibility("SHP-1021", "seller_b")
-    assert r["verdict"] == "FILE"
-    assert "confirm before filing" in r["next_step"]
 
+    r = tools.check_eligibility("SHP-T2", "seller_b")
+    assert r["verdict"] == "FILE"                       # the note didn't change it
+    assert "confirm before filing" in r["next_step"]    # but the seller gets warned
 
 def test_missed_claims_only_when_confident_and_own_seller(monkeypatch):
     monkeypatch.setattr(tools, "SHIPMENTS", {
