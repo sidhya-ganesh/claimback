@@ -227,3 +227,6 @@ chroma_db/
 #they're runtime files, not code files, so they should be ignored
 data/claims.json
 data/audit_log.jsonl
+
+#raw model replies behind data/notes_test.jsonl
+data/notes_test_raw.json
