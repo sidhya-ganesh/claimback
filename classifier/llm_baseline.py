@@ -22,9 +22,8 @@ Pick exactly one label per note:
 - damaged: the item arrived broken, cracked, bent, warped, or with cosmetic damage like a scratch, dent or torn cover. If the main item is broken, this wins over a missing small accessory.
 - missing_contents: the box arrived but some or all items weren't inside, including when the box or bag was torn and items are gone
 - perishable_spoiled: food, plants or live animals arrived spoiled, melted, rotten, frozen or dead. This wins even if the box was also damaged.
-- not_a_claim: nothing to claim: a delay of a few days with the item fine, a damaged box with the item fine, items found later, wrong item sent, buyer's remorse, or a question with no problem
+- not_a_claim: nothing to claim: a delay of a few days with the item fine, a damaged box with the item fine, a melted ice pack or warm box with the food still fine, items found later, wrong item sent, buyer's remorse, or a question with no problem. If the note says the item was fine, it's not_a_claim.
 Return JSON only: {"labels": ["...", "..."]} with one label per note, in order."""
-
 
 def label_batch(notes):
     numbered = "\n".join(f"{i + 1}. {n}" for i, n in enumerate(notes))

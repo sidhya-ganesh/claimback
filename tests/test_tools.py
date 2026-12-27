@@ -354,3 +354,51 @@ def test_draft_all_fileable_never_drafts_twice(monkeypatch):
     assert [c["shipment_id"] for c in first["already_drafted"]] == ["SHP-1"]
     assert second["drafted"] == [] and len(second["already_drafted"]) == 2
     assert len(tools._load_claims()) == 2
+
+def fake_classifier(label, conf=0.99):
+    return lambda text, use_llm=True: {"label": label, "confidence": conf, "source": "distilbert"}
+
+
+def note_ship(**kw):
+    s = {"shipment_id": "SHP-T1", "seller_id": "seller_b", "status": "damaged",
+         "category": "general", "seller_note": "some note"}
+    s.update(kw)
+    return s
+
+
+def test_note_that_matches_status_gives_no_warning(monkeypatch):
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("damaged"))
+    assert tools._note_check(note_ship())["warning"] is None
+
+
+def test_note_saying_item_was_fine_warns(monkeypatch):
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("not_a_claim"))
+    assert "confirm before filing" in tools._note_check(note_ship())["warning"]
+
+
+def test_spoiled_note_on_non_perishable_warns(monkeypatch):
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("perishable_spoiled"))
+    assert "[4.3]" in tools._note_check(note_ship(category="general"))["warning"]
+
+
+def test_empty_note_is_skipped(monkeypatch):
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("damaged"))
+    assert tools._note_check(note_ship(seller_note="   ")) is None
+
+
+def test_note_never_changes_the_verdict(monkeypatch):
+    monkeypatch.setenv("CLAIMBACK_TODAY", "2026-12-25")
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("not_a_claim"))
+    r = tools.check_eligibility("SHP-1021", "seller_b")
+    assert r["verdict"] == "FILE"
+    assert "confirm before filing" in r["next_step"]
+
+
+def test_missed_claims_only_when_confident_and_own_seller(monkeypatch):
+    monkeypatch.setattr(tools, "SHIPMENTS", {
+        "A": note_ship(shipment_id="A", status="delivered"),
+        "B": note_ship(shipment_id="B", status="delivered", seller_id="seller_a")})
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("lost", 0.99))
+    assert [s["shipment_id"] for s in tools.find_missed_claims("seller_b")["shipments"]] == ["A"]
+    monkeypatch.setattr(tools, "classify_note", fake_classifier("lost", 0.80))
+    assert tools.find_missed_claims("seller_b")["count"] == 0

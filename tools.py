@@ -4,6 +4,48 @@ from datetime import date
 from dotenv import load_dotenv
 from rag import retrieve
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent / "classifier"))
+
+STATUS_TO_NOTE = {"lost": "lost", "damaged": "damaged", "missing_contents": "missing_contents"}
+READABLE = {"lost": "a lost package", "damaged": "a damaged item", "missing_contents": "missing items",
+            "perishable_spoiled": "spoiled food, plants or animals", "not_a_claim": "no real problem"}
+NOTE_TRUST = 0.95          # only flag a missed claim when the classifier is this sure
+
+
+def classify_note(text, use_llm=True):
+    """Wrapper so tests can replace it, and the app still runs if the model isn't downloaded."""
+    try:
+        from predict import classify_note as _classify
+        return _classify(text, use_llm)
+    except Exception as e:
+        return {"label": None, "confidence": 0.0, "source": None, "error": type(e).__name__}
+
+
+def _note_check(s):
+    """What the seller's note says, and a warning if it disagrees with the record."""
+    note = (s.get("seller_note") or "").strip()
+    if not note:
+        return None
+    c = classify_note(note)
+    if not c.get("label"):
+        return None
+    check = {"note_says": c["label"], "confidence": c["confidence"], "source": c["source"], "warning": None}
+    expected = STATUS_TO_NOTE.get(s["status"])
+    if c["label"] == "perishable_spoiled" and s["category"] != "perishable":
+        check["warning"] = ("The seller's note describes spoiled food, plants or animals, but the shipment "
+                            "isn't marked perishable. Ask the seller to check the record, since spoiled "
+                            "perishables aren't covered [4.3].")
+    elif expected and c["label"] == "not_a_claim":
+        check["warning"] = (f"The seller's note suggests there may be no real problem, but the status says "
+                            f"{s['status']}. Ask the seller to confirm before filing.")
+    elif expected and c["label"] not in (expected, "perishable_spoiled"):
+        check["warning"] = (f"The seller's note sounds like {READABLE[c['label']]}, but the status says "
+                            f"{s['status']}. Ask the seller which is right, since the rules and required "
+                            f"documents differ.")
+    return check
+
 load_dotenv()   # today() reads CLAIMBACK_TODAY; don't rely on another module to load .env
 
 CLAIMABLE = {"lost", "damaged", "missing_contents"}
@@ -116,11 +158,16 @@ def check_eligibility(shipment_id, seller_id):
     else:
         verdict, next_step = "FILE", "Eligible. A claim can be drafted for the seller to approve."
 
+    note = _note_check(s)
+    if note and note["warning"]:
+        next_step += " Also tell the seller: " + note["warning"]
+
     return {
         "found": True,
         "shipment_id": s["shipment_id"],
         "verdict": verdict,
         "next_step": next_step,
+        "note_check": note,
         "blocking_reasons": blocking,
         "missing_documents": missing,
         "days_left_to_file": max(days_left, 0),
@@ -135,6 +182,22 @@ def check_all_problem_shipments(seller_id):
     # errors have no verdict or deadline; list them first because the seller has to act
     results.sort(key=lambda r: (-1, 0) if "error" in r else (order[r["verdict"]], r["days_left_to_file"]))
     return {"count": len(results), "results": results}
+
+def find_missed_claims(seller_id):
+    """Shipments whose status isn't a problem, but whose note confidently describes one."""
+    found = []
+    for s in SHIPMENTS.values():
+        if s["seller_id"] != seller_id or s["status"] in CLAIMABLE:
+            continue
+        note = (s.get("seller_note") or "").strip()
+        if not note:
+            continue
+        c = classify_note(note, use_llm=False)     # DistilBERT only, so a full scan can't hit rate limits
+        if c.get("label") in STATUS_TO_NOTE.values() and c["confidence"] >= NOTE_TRUST:
+            found.append({"shipment_id": s["shipment_id"], "status": s["status"],
+                          "note_says": c["label"], "confidence": c["confidence"]})
+    return {"count": len(found), "shipments": found}
+
 
 def search_rules(query):
     return {"results": [r["text"] for r in retrieve(query)]}
