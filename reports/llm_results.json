@@ -1,0 +1,7 @@
+{
+  "model": "llm_gpt-oss-20b",
+  "accuracy": 0.959,
+  "macro_f1": 0.958,
+  "ms_per_note": 23.3,
+  "cost_per_1000_notes_usd": 0.0068
+}
