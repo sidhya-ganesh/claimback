@@ -328,11 +328,47 @@ I wrote labeling rules for the unclear cases before generating anything. For exa
 
 The final dataset: 510 training notes, 90 validation and 97 test, about 20 per label in the test set. Known weakness: half of the missing_contents test notes are about the same product (a chess set), so that label's score will count for less. Checking the test data before trusting a single number turned out to be the most important step so far.
 
+### Training the classifier
+I wanted to do this part by hand instead of through the coding agent, so I wrote one script that trains two models and compares them:
+- **A baseline:** TF-IDF plus logistic regression. It turns each note into weighted word counts and learns which words point to which label. It's cheap and fast, and it's the thing a fancier model has to beat.
+- **DistilBERT:** a smaller version of BERT that already understands language from pretraining. I fine-tuned it on my 510 training notes on my Mac's GPU. Training took about 30 seconds.
+
+DistilBERT picks its best epoch by validation score only. The test set is the final exam and gets used once at the end.
+
+**First results:** TF-IDF got 0.825 macro F1 on the test set and DistilBERT got 0.859. A win, but a small one, about 3 notes out of 97. The more worrying number was validation: stuck at 0.69. Training for 10 epochs instead of 5 didn't help (0.70, which is just noise), so the model wasn't the problem.
+
+**Looking at the mistakes.** I printed every validation note it got wrong, and the pattern was obvious. It wasn't confused at random. It was missing whole kinds of situations:
+- Missing items described by counting ("sent 12 charms, buyer counted 5") with no word like "missing"
+- Frozen plants and dead live animals, which it called damaged because it had learned perishable means food
+- Notes that sound bad but aren't ("ice pack melted but the fudge was still good"), which it called perishable
+- False alarms ("found the pins stuck in the wrapping")
+- Lost packages described differently ("the second box never came", "missing mail search came back with nothing")
+
+Because I split train and validation by scenario, those situations only existed in validation. That split did its job: it showed the model couldn't handle situations it hadn't seen.
+
+**Fixing the data, not the model.** I wrote 172 extra training notes covering those gaps, using different products and wording from validation so the validation score would stay honest. Validation jumped from 0.69 to 0.82, and the test score went from 0.859 to 0.895. DistilBERT now beat TF-IDF (0.835) by 6 points instead of 3. Same lesson as on Day 5: the fix was in the data. I stopped there instead of doing another round, because every round tuned on validation makes it a little less honest.
+
+### The LLM baseline
+Last, I had the Groq model label the same 97 test notes, 20 per call:
+
+| Model | Test macro F1 | Speed | Cost per 1,000 notes |
+|---|---|---|---|
+| TF-IDF | 0.835 | under 1 ms | free |
+| DistilBERT | 0.895 | about 3 ms | free, runs locally |
+| Groq gpt-oss-20b | 0.958 | about 23 ms (batched) | under $0.01 |
+
+The LLM won, and I went in expecting to write "the fine-tuned model matches the LLM at a fraction of the cost." That's not what happened. At under a cent per 1,000 notes, cost isn't an argument for DistilBERT.
+
+There's a catch, though: the test notes were written by this same model, so it's partly grading its own work. The real gap is probably smaller, but I can't say how much without a test set from a different source.
+
+DistilBERT still has advantages that matter for this product. It has no rate limits (I hit Groq's free limit of 100 requests a day that same afternoon, and a seller uploading 2,000 shipments would hit it instantly). Seller data never leaves the server. It gives the same answer every time. And it can't be tricked by instructions hidden in a note, because it doesn't follow instructions at all.
+
+So the plan is to use both: DistilBERT labels every note, and only the ones it's unsure about go to the LLM.
+
 ---
 
 ## Next
-- Finish the regenerated test set and merge the dataset
-- LLM baseline: have Groq label the test set and measure accuracy
-- Fine-tune DistilBERT on the training notes, compare it to the baseline, confusion matrix
+- Route low-confidence notes from DistilBERT to the LLM, and measure how many notes go to each
+- A test set from a different source, so the LLM isn't grading notes it wrote
 - Connect the classifier to the agent
 - Known gaps: COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
