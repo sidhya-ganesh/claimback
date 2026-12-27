@@ -281,7 +281,58 @@ The test suite went from zero to 56 tests over the afternoon.
 
 ---
 
+## Day 6 (Dec 26): testing the agent's real answers, and starting the classifier
+
+### An eval for the agent itself
+My unit tests don't call the real model, which is why problems like blank replies only showed up when I ran the agent by hand. So I built `evaluate_agent.py`. It asks the live agent 4 real seller questions ("Which of my shipments can I get money back for?", "Is anything urgent?", "Draft claims for everything I can file", and a question about one refused shipment) and checks each reply in code. No LLM grades another LLM. The checks: the reply isn't blank, every shipment that needs documents or has to wait is mentioned, anything with 7 days or fewer left is mentioned, citations are in `[x.x]` form and point to real sections, no internal text leaks, it never says a claim was "filed", and drafts only get made when the seller asks. The expected answers come from my eligibility code, not from IDs I typed in, so the eval stays correct if the data changes.
+
+The first run: 18 checks passed, 4 failed and 3 couldn't run. Every failure was a real problem with the agent, not the eval.
+
+### Whack-a-mole
+The next few rounds taught me the most:
+- **Citations.** The model wrote rule numbers as `(4.3)`, then `(rule 3.1)`, then `– rule 3.2`. Each fix handled one format and the next run found a new one. I stopped adding patterns and replaced them with one general rule: any section number after "rule", "section", a bracket or a dash becomes `[3.2]`.
+- **Shipments that have to wait.** The agent sometimes left out SHP-1095, which can't be filed until January 8. Same lesson as yesterday: if the seller has to see it, code adds it.
+- **Refusals with no rule.** One refusal cited nothing, and my eval passed it because it only checked the format of citations, not whether any were there. I added a check, and code now adds the rule when the model forgets.
+- **"Draft everything."** This one failed in a different way almost every run. First the model called a tool that doesn't exist. Then it checked shipments one at a time and ran out of rounds. Then it gave a blank reply. Then it listed the eligible shipments and only offered to draft them, even though the seller had already asked.
+
+### Finding the real cause
+Instead of adding another retry, I had the agent log why replies came back blank. Groq reported `finish_reason: length`. The model had a default limit of 2,048 tokens and was spending all of it reasoning about how to word the answer, so it never wrote one. One run even saved both drafts and then went silent.
+
+That changed the fix. The eligibility rules are already decided in code, so the model doesn't need to reason much. It only has to explain. So now:
+- Every call uses low reasoning effort and a 4,096 token limit, and the retry after a blank reply gets 8,192.
+- When the seller asks to draft everything, code calls a new `draft_all_fileable` tool before the model even starts. The model just summarizes what was drafted. It reuses `draft_claim`, so the duplicate check and pending-approval status are the same code.
+
+The first live run after this drafted both eligible shipments on the first try.
+
+### Taking back the keyboard
+By the afternoon I was losing patience with the coding agent. Each round meant waiting on rate limits, reading a long report, and finding a new edge case. So I stopped and did the last fix myself: I read `run_agent`, made three small edits by hand, updated two tests that checked the old behavior, and confirmed it in one run. The agent was good at building and testing things around the edges. But when I knew exactly what needed to change, doing it myself was faster.
+
+### Other fixes along the way
+- `pytest` was picking up `injection_test.py` because of its name, which meant running the real model and using up Groq calls. I added a `pytest.ini` limiting tests to `tests/` and renamed the file to `injection_check.py`.
+- The model sometimes said a shipment "can be filed soon" when it could be filed now. The eval now fails any reply that describes a fileable shipment with "soon", "later" or "wait".
+- If the agent still runs out of rounds, it now says which shipments it checked, which it didn't, and which drafts it saved, instead of a generic "couldn't finish".
+
+### Writing the PRD
+I turned my product brief into a full PRD: two personas (the solo seller and the small team), a step-by-step table of where sellers lose money today, P0 and P1 requirements, trust rules, an architecture diagram, the data model, metrics, risks, rollout and open questions. Each part of the stack is marked built, in progress or planned, so it only claims what's actually done.
+
+### Starting the classifier: getting the data right first
+Seller notes are messy ("box came crushed, mug in pieces", "customer says never got it"), and the agent needs to know what kind of problem each one describes. I picked 5 labels that match the USPS rules: lost, damaged, missing_contents, perishable_spoiled and not_a_claim.
+
+The biggest risk with a classifier trained on generated data is that it scores 99% by memorizing the templates. So I built the data in two parts from different sources:
+- **Training and validation:** 600 notes from templates, mixing scenarios, voices (seller, forwarded customer message, short note, long rant), and messiness like typos, abbreviations and emojis. Typos and noise are applied equally to every label, so they don't give the answer away. The split is by scenario, so near-copies of one note can't end up in both training and validation and inflate the score.
+- **Test:** notes written by a language model instead of the templates, never used for training, and checked so none overlap with the training notes.
+
+I wrote labeling rules for the unclear cases before generating anything. For example, a spoiled plant in a cracked pot is perishable_spoiled, a torn box with an item gone is missing_contents, and a package a few days late is not_a_claim.
+
+**The first test set wasn't good enough.** The notes were short and too similar, with few typos and no long messages. And about 17 of 93 labels didn't follow my rules: packages only a few days late labeled lost, a missing mug lid labeled not_a_claim, scratched cases labeled not_a_claim instead of damaged. A score on that set would have been meaningless. So I regenerated it with the full labeling rules in the prompt, two personas per label (a stressed seller and a pasted customer complaint), and much more variety. Every generated note was reviewed against the rules, and any that were ambiguous or didn't match were dropped instead of relabeled: 29 of 142, each saved with its reason. I hit Groq's free limit of 100 requests a day partway through and had to wait for the quota to come back, so the script now stops at the first rate-limit error instead of wasting calls.
+
+The final dataset: 510 training notes, 90 validation and 97 test, about 20 per label in the test set. Known weakness: half of the missing_contents test notes are about the same product (a chess set), so that label's score will count for less. Checking the test data before trusting a single number turned out to be the most important step so far.
+
+---
+
 ## Next
-- Eval checks for the agent's answers: citations always in `[x.x]` form, shipments that have to wait always mentioned, no blank replies
-- Training the classifier on messy seller notes
-- Known gap: COD shipments (Express COD needs 15 days for lost packages, not 7)
+- Finish the regenerated test set and merge the dataset
+- LLM baseline: have Groq label the test set and measure accuracy
+- Fine-tune DistilBERT on the training notes, compare it to the baseline, confusion matrix
+- Connect the classifier to the agent
+- Known gaps: COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
