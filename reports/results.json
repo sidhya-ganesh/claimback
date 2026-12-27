@@ -1,0 +1,14 @@
+[
+  {
+    "model": "tfidf",
+    "accuracy": 0.835,
+    "macro_f1": 0.835,
+    "ms_per_note": 0.0
+  },
+  {
+    "model": "distilbert",
+    "accuracy": 0.897,
+    "macro_f1": 0.895,
+    "ms_per_note": 2.9
+  }
+]
