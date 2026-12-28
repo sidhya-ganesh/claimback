@@ -335,6 +335,19 @@ def approve_claim(shipment_id, seller_id):
     _save_claims(claims)
     return {"approved": True, "claim": c}
 
+def reject_claim(shipment_id, seller_id):
+    """The seller decides not to file a drafted claim. Only pending drafts can be rejected."""
+    shipment_id = shipment_id.strip()
+    claims = _load_claims()
+    c = claims.get(shipment_id)
+    if not c or c["seller_id"] != seller_id:
+        return {"rejected": False, "message": "No draft found."}
+    if c["status"] != "pending_approval":
+        return {"rejected": False, "message": f"Only pending drafts can be rejected (this one is {c['status']})."}
+    c["status"] = "rejected"
+    _save_claims(claims)
+    return {"rejected": True, "claim": c}
+
 if __name__ == "__main__":
     for r in check_all_problem_shipments("seller_b")["results"]:
         print(f"{r['shipment_id']}  {r.get('verdict', 'ERROR'):<11} {r.get('next_step') or r['error']}")
