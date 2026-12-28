@@ -50,9 +50,36 @@ load_dotenv()   # today() reads CLAIMBACK_TODAY; don't rely on another module to
 
 CLAIMABLE = {"lost", "damaged", "missing_contents"}
 
-with open("data/shipments.json") as f:
-    SHIPMENTS = {s["shipment_id"]: s for s in json.load(f)}
+USE_DB = os.getenv("CLAIMBACK_STORAGE") == "db"     # tests and old demos use the JSON files
 
+
+def _shipment_to_dict(row):
+    """A database row in the same shape as shipments.json, so the rest of the code doesn't change."""
+    return {
+        "shipment_id": row.shipment_id, "seller_id": row.seller_id,
+        "tracking_number": row.tracking_number, "carrier": row.carrier, "service": row.service,
+        "mailing_date": row.mailing_date.isoformat() if row.mailing_date else None,
+        "status": row.status,
+        "last_scan_date": row.last_scan_date.isoformat() if row.last_scan_date else None,
+        "contents": row.contents, "category": row.category,
+        "declared_value": float(row.declared_value), "insured": row.insured,
+        "insurance_amount": float(row.insurance_amount or 0),
+        "destination_type": row.destination_type, "surface_only": row.surface_only,
+        "documents": row.documents or {}, "seller_note": row.seller_note,
+        "existing_claim": row.existing_claim,
+    }
+
+
+def _load_shipments():
+    if USE_DB:
+        from db import SessionLocal, Shipment
+        with SessionLocal() as session:
+            return {r.shipment_id: _shipment_to_dict(r) for r in session.query(Shipment)}
+    with open("data/shipments.json") as f:
+        return {s["shipment_id"]: s for s in json.load(f)}
+
+
+SHIPMENTS = _load_shipments()
 
 def today():
     """The current date, read at each check. Set CLAIMBACK_TODAY=YYYY-MM-DD to pin it for demo data."""
@@ -206,7 +233,20 @@ def search_rules(query):
 CLAIMS_FILE = "data/claims.json"
 
 
+def _claim_to_dict(c):
+    s = SHIPMENTS.get(c.shipment_id, {})
+    return {"shipment_id": c.shipment_id, "seller_id": c.seller_id,
+            "tracking_number": s.get("tracking_number"), "type": c.reason,
+            "mailing_date": s.get("mailing_date"), "amount": float(c.amount),
+            "status": c.status,
+            "created": c.created_at.date().isoformat() if c.created_at else None}
+
+
 def _load_claims():
+    if USE_DB:
+        from db import SessionLocal, Claim
+        with SessionLocal() as session:
+            return {c.shipment_id: _claim_to_dict(c) for c in session.query(Claim)}
     if not os.path.exists(CLAIMS_FILE):
         return {}
     with open(CLAIMS_FILE) as f:
@@ -214,6 +254,25 @@ def _load_claims():
 
 
 def _save_claims(claims):
+    if USE_DB:
+        from datetime import datetime, timezone
+        from decimal import Decimal
+        from db import SessionLocal, Claim
+        with SessionLocal() as session:
+            existing = {c.shipment_id: c for c in session.query(Claim)}
+            for sid, c in claims.items():
+                row = existing.get(sid)
+                if row is None:
+                    row = Claim(shipment_id=sid, seller_id=c["seller_id"], reason=c["type"],
+                                amount=Decimal(str(c["amount"])), status=c["status"])
+                    session.add(row)
+                else:
+                    row.status = c["status"]
+                    row.amount = Decimal(str(c["amount"]))
+                if row.status == "approved" and row.approved_at is None:
+                    row.approved_at = datetime.now(timezone.utc)
+            session.commit()
+        return
     with open(CLAIMS_FILE, "w") as f:
         json.dump(claims, f, indent=2)
 

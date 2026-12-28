@@ -104,6 +104,13 @@ def dispatch(name, args, seller_id):
     return {"error": f"Unknown tool '{name}'."}
 
 def log_event(seller_id, tool, args, result):
+    if os.getenv("CLAIMBACK_STORAGE") == "db":
+        from db import SessionLocal, AuditEvent
+        with SessionLocal() as session:
+            session.add(AuditEvent(seller_id=seller_id, tool=tool, args=args,
+                                   result=json.loads(json.dumps(result, default=str))))
+            session.commit()
+        return
     with open("data/audit_log.jsonl", "a") as f:
         f.write(json.dumps({
             "time": datetime.now().isoformat(timespec="seconds"),
