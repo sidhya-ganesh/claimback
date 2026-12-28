@@ -187,9 +187,16 @@ def test_future_mailing_date_returns_clear_error():
 
 
 # The current date
-def test_tools_loads_env_file_itself():
-    dotenv.load_dotenv.assert_called_once_with()
 
+def test_tools_loads_env_file_itself(monkeypatch):
+    import importlib
+    import sys
+    from unittest.mock import MagicMock
+
+    fake_dotenv = MagicMock()
+    monkeypatch.setitem(sys.modules, "dotenv", fake_dotenv)   # put a fake dotenv in place
+    importlib.reload(tools)                                    # re-run tools.py's top-level code
+    fake_dotenv.load_dotenv.assert_called_once_with()
 
 def test_today_uses_the_system_date_without_an_override(monkeypatch):
     class FakeDate(date):
