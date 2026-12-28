@@ -186,7 +186,8 @@ def test_nothing_is_added_without_an_overview(script, shipments):
 def test_blank_reply_logs_the_finish_reason(script):
     script(message("", finish_reason="length"), message("Done."))
 
-    seller, event, _, details = agent.log_event.call_args.args
+    seller, event, _, details = next(
+        c.args for c in agent.log_event.call_args_list if c.args[1] == "blank_reply")
     assert (seller, event) == ("seller_test", "blank_reply")
     assert details["finish_reason"] == "length" and details["completion_tokens"] == 5
 
@@ -305,7 +306,8 @@ def test_fourth_single_check_becomes_a_check_of_everything(script, records):
     result = last_tool_result(create)
     assert result["count"] == 5 and "requested" not in result
     records.assert_called_with("seller_test")
-    _, tool, args, _ = agent.log_event.call_args.args
+    _, tool, args, _ = next(
+        c.args for c in agent.log_event.call_args_list if c.args[1] == "check_all_problem_shipments")
     assert (tool, args) == ("check_all_problem_shipments", {"instead_of_checking": "SHP-4"})
 
 
