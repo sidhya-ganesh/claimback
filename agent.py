@@ -257,8 +257,25 @@ def add_note_warnings(reply, note_warnings):
         return reply
     return reply + "\n\n**Check these records:**\n" + "\n".join(lines)
 
+PRICE_IN, PRICE_OUT = 0.075, 0.30      # USD per 1M tokens, Groq gpt-oss-20b
+LAST_USAGE = {}                        # usage for the most recent question, read by the API
+
 
 def run_agent(question, seller_id):
+    """Answers one question and records how many tokens it used and what it cost."""
+    usage = {"calls": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    try:
+        return _run_agent(question, seller_id, usage)
+    finally:
+        usage["cost_usd"] = round((usage["prompt_tokens"] * PRICE_IN
+                                   + usage["completion_tokens"] * PRICE_OUT) / 1e6, 6)
+        LAST_USAGE.clear()
+        LAST_USAGE.update(usage)
+        if usage["calls"]:
+            log_event(seller_id, "model_usage", {"question_chars": len(question)}, usage)
+
+
+def _run_agent(question, seller_id, usage):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
     overview = False                               # did the model look at all of the seller's shipments?
@@ -286,9 +303,15 @@ def run_agent(question, seller_id):
     for _ in range(MAX_TOOL_ROUNDS):
         extra, options = options, {}
         try:
-            settings = {"reasoning_effort": "low", "max_completion_tokens": 4096, **extra}
-            response = client.chat.completions.create(
-                model=MODEL, messages=messages, tools=TOOLS, temperature=0, **settings)
+                settings = {"reasoning_effort": "low", "max_completion_tokens": 4096, **extra}
+                response = client.chat.completions.create(
+                    model=MODEL, messages=messages, tools=TOOLS, temperature=0, **settings)
+                u = getattr(response, "usage", None)
+                usage["calls"] += 1
+                for key in ("prompt_tokens", "completion_tokens"):
+                    value = getattr(u, key, 0)
+                    if isinstance(value, int):                 # skip fake responses in tests
+                        usage[key] += value
         except APIError as e:
             print(f"  !! Groq error: {type(e).__name__}: {e}")
             rejection = rejected_tool_call(e)
