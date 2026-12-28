@@ -228,11 +228,35 @@ def add_missed_claims(reply, seller_id):
              f"{READABLE[m['note_says']]}. Check whether there's a claim to file." for m in missed]
     return reply + "\n\n**Worth a second look:**\n" + "\n".join(lines)
 
+def _plain(text):
+    for dash in ("\u2010", "\u2011", "\u2012", "\u2013", "\u2014"):   # lookalike hyphens the model uses
+        text = text.replace(dash, "-")
+    return text
+
+
+def add_note_warnings(reply, note_warnings):
+    """If the model didn't mention a shipment's note warning, code adds it."""
+    plain_lines = _plain(reply).lower().splitlines()
+    lines = []
+    for sid, warning in note_warnings.items():
+        if any(sid.lower() in line and "note" in line for line in plain_lines):
+            continue                                   # the model already covered it
+        seller_facing = (warning.replace("The seller's note", "Your note")
+                                .replace("Ask the seller to confirm", "Please confirm")
+                                .replace("Ask the seller to check the record", "Please check the record")
+                                .replace("Ask the seller which is right", "Please check which is right"))
+        lines.append(f"- {sid}: {seller_facing}")
+    if not lines:
+        return reply
+    return reply + "\n\n**Check these records:**\n" + "\n".join(lines)
+
+
 def run_agent(question, seller_id):
     messages = [{"role": "system", "content": SYSTEM},
                 {"role": "user", "content": question}]
     overview = False                               # did the model look at all of the seller's shipments?
     refused = {}                                   # refused shipments the model has seen, by ID
+    note_warnings = {}
     checked, drafted = [], []                      # shipment IDs, for the round-limit message
     single_checks = 0
     options = {}                                   # extra settings for the next model call only
@@ -282,6 +306,7 @@ def run_agent(question, seller_id):
                 options = {"max_completion_tokens": 8192}   # more room for the answer on the retry
                 continue
             reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
+            reply = add_note_warnings(reply, note_warnings)
             return add_missed_claims(add_waiting_shipments(reply, seller_id), seller_id) if overview else reply
         messages.append(msg)
         unknown_tool = False
@@ -306,6 +331,8 @@ def run_agent(question, seller_id):
             elif name == "check_all_problem_shipments":
                 checks = result.get("results", []) + [result.get("requested", {})]
             refused.update({r["shipment_id"]: r for r in checks if r.get("verdict") == "REFUSE"})
+            note_warnings.update({r["shipment_id"]: r["note_check"]["warning"] for r in checks
+                if (r.get("note_check") or {}).get("warning")})
             new_drafts = []
             if name == "draft_claim" and result.get("drafted"):
                 new_drafts = [result["claim"]["shipment_id"]]
