@@ -399,6 +399,21 @@ The detail I found most interesting: the LLM only got 88% of the 25 notes it was
 
 The same caveat from yesterday applies: the LLM wrote the test notes, so its share of the score is a bit inflated.
 
+### Connecting the classifier to the agent
+Until now the agent never read seller notes at all. It only looked at the status field. That's a problem, because records are often wrong. A package can be marked delivered when the customer never got it, or marked damaged when the note just says the corner of the box was crushed.
+
+The key design decision: **the classifier advises, but it doesn't decide.** Verdicts still come only from the rules code, using the structured fields. The classifier is about 95% accurate, not 100%, and notes are free text a seller or customer typed, so they're the least trustworthy input in the system. Letting a guess about a note refuse a valid claim, or approve a bad one, would be the wrong call. So the note check adds two things on top:
+- **A warning when the note and the record disagree.** SHP-1046 is marked damaged, but its note says "customer sent photos, corner of the box crushed." Under my rules, a crushed box with nothing said about the item isn't damage, so the classifier labeled it not_a_claim. The agent now tells the seller to confirm before chasing documents, which matters a lot when there are only 2 days left.
+- **A scan for missed claims.** Shipments marked delivered whose note confidently says something like "customer never got it." The agent had never looked at these. The scan uses DistilBERT only, with no LLM calls, so a full scan can't hit the rate limit, and it only flags notes it's at least 95% sure about.
+
+I added 3 delivered shipments with problem notes to the fake data (without any random calls, so every other shipment stayed the same), and the scan caught all 3 at 99% confidence.
+
+Two bugs came up along the way:
+- **The LLM fallback was failing silently.** Every uncertain note stayed with DistilBERT. My code kept DistilBERT's answer on any error, which is the right fallback, but it hid the reason. Once I logged the full error, it was obvious: Groq requires the word "json" in the messages when JSON mode is on. A one-line fix, but I'd never have found it without logging the message instead of just the error type.
+- **Warnings and missed claims weren't reliably reaching the seller.** The model either left the SHP-1046 warning out or listed missed claims that code then added a second time, because the model wrote shipment IDs with a lookalike hyphen. Same lesson as Day 6: if the seller has to see it, code puts it there. Hyphens are now normalized before checking.
+
+One test I care about most: the note never changes a verdict. It locks in the "classifier advises, rules decide" design, so a future change can't quietly break it.
+
 ### Why this design is right for ClaimBack
 Cost turned out not to matter much, since the LLM is nearly free. What matters is that a seller uploading 2,000 shipments would hit Groq's daily limit almost immediately if every note went to the LLM. With the router, about three quarters of notes never leave the server, and the LLM only sees the hard ones. Sending easy cases to a small model and hard ones to a big model is called a cascade, and it's a common way to get most of a big model's accuracy without paying for it on every request.
 
