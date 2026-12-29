@@ -2,7 +2,8 @@ name: tests
 
 on:
   push:
-  pull_request:
+    branches: [main] # after merging, confirm main still passes
+  pull_request: # every PR, from any branch
 
 jobs:
   test:
