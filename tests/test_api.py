@@ -14,7 +14,7 @@ def temp_claims(tmp_path, monkeypatch):
     """Every test gets its own empty claims file and a fixed date."""
     monkeypatch.setattr(tools, "CLAIMS_FILE", str(tmp_path / "claims.json"))
     monkeypatch.setenv("CLAIMBACK_TODAY", "2026-12-25")
-
+    api.limiter.reset()                            # every test starts with a fresh limit
 
 def test_health():
     assert client.get("/health").json() == {"ok": True}
@@ -67,3 +67,9 @@ def test_ask_uses_the_header_seller_not_the_body(monkeypatch):
 
 def test_empty_question_is_rejected():
     assert client.post("/ask", headers=B, json={"question": ""}).status_code == 422
+
+def test_ask_is_rate_limited(monkeypatch):
+    monkeypatch.setattr(api, "run_agent", lambda q, s: "ok")
+    codes = [client.post("/ask", headers=B, json={"question": "hi"}).status_code for _ in range(11)]
+    assert codes[:10] == [200] * 10
+    assert codes[10] == 429                        # the 11th request in a minute is blocked
