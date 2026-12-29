@@ -419,7 +419,55 @@ Cost turned out not to matter much, since the LLM is nearly free. What matters i
 
 ---
 
+## Day 8 (Dec 28): a real database and an API
+
+Until today, ClaimBack kept everything in JSON files on my laptop. That's fine for a demo, but a deployed app can't read files on my Mac, two sellers approving claims at the same moment could overwrite each other, and nothing stopped a bug from writing a duplicate claim. So today was the backend.
+
+### Postgres, and a dev branch
+I set up Postgres on Neon. Neon has branches like Git does, so I made a `dev` branch off `production` and do all my building and testing there. If a migration goes wrong, I reset dev, and production stays clean until I deploy.
+
+I designed four tables (sellers, shipments, claims and audit events) with SQLAlchemy, and created them with an Alembic migration, so the table structure is a versioned file in Git and any environment can be rebuilt with one command. A few choices I made on purpose:
+- **One claim per shipment is a database rule** (a unique constraint), not just a check in my code. Even if a bug slipped into `draft_claim`, the database would refuse a duplicate.
+- **Money is stored as exact decimals,** not floats, so $180.47 never turns into $180.469999.
+- **Every shipment belongs to a real seller** through a foreign key.
+
+A seed script copies the 100 fake shipments into the database and is safe to rerun.
+
+### Switching the app over without breaking the tests
+I added one setting, `CLAIMBACK_STORAGE=db`. With it, the tools read shipments from Postgres, save claims there, and write the audit log to the `audit_events` table. Without it, everything uses the JSON files like before. The tests always force JSON, so 200+ unit tests never touch a real database. A live run then drafted SHP-1021 and SHP-1057 straight into the claims table as pending approval.
+
+### The API
+Next I built a FastAPI layer: endpoints to list problem shipments, check one shipment, list claims, draft everything, approve, reject, and ask the agent a question. This is what the frontend will call. Login comes later, so for now the API learns which seller you are from a header. Even now, the seller never comes from the request body or the AI. I wrote tests that one seller can't see or approve another seller's claims, and that a fake `seller_id` sent in the request body is ignored.
+
+### A test that only failed sometimes
+One test passed on its own but failed in the full run. It checked something that only happened once, when `tools.py` was first imported, so whenever another test file imported `tools` earlier, the check came out wrong. I fixed it by having the test reload `tools` itself. A good test passes no matter what ran before it.
+
+### Measuring cost
+Every question now records how many model calls it made, how many tokens it used and what it cost, even when the agent stops early. A typical question costs $0.0002 to $0.0004, about $0.25 to $0.40 per 1,000 questions. So AI cost is basically negligible for this product, and pricing can be based on the money it recovers.
+
+### Git mistakes worth remembering
+- I merged a PR, then pushed one more commit (the API) to the same branch. It never made it into `main`. I only noticed when I branched off `main` and `api.py` was missing. Now I check the PR's commit list before merging.
+- When I renamed `run_agent` to add usage tracking, I pasted the new lines one line too early, above the line that creates `response`. That broke 68 tests at once with the same error. When one change breaks dozens of tests the same way, it's almost always a single small mistake.
+
+---
+
+## Day 9 (Dec 29): CI and rate limiting
+
+### Tests on every push
+I set up GitHub Actions to run the whole test suite on GitHub's servers for every pull request. It immediately found three problems my laptop never would have:
+1. **GitHub doesn't offer Python 3.9 anymore,** since it's past end of life. CI now uses 3.12, and I'll move my laptop to 3.12 before deploying.
+2. **My `requirements.txt` was a `pip freeze`** that pinned 93 exact versions, including many I never chose. Some only work on 3.9, so installing on 3.12 failed.
+3. **So I listed only the 15 packages my code uses, with no versions,** and then GitHub installed a newer `groq` whose structure broke the fakes in my tests.
+
+The fix was in between: pin the packages I use directly to the versions I know work, and let everything else float. Going from pin everything, to pin nothing, to pin the right things was the clearest lesson of the day, and CI showed me why at each step. It also runs on pushes to `main` and on every PR, instead of twice per PR.
+
+### Rate limiting
+Each IP address now gets 10 AI questions a minute and 60 other requests a minute, and anything over gets "429 Too Many Requests." Without it, one person spamming the API could use up my Groq quota and take ClaimBack down for every seller, run up costs, or quickly try different seller IDs. I limit by IP instead of by seller because the seller header is easy to change. Once login is in, it can be per user.
+
+---
+
 ## Next
-- A test set from a different source, so the LLM isn't grading notes it wrote
-- Connect the classifier to the agent
-- Known gaps: COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
+- Clerk login, so the API knows which seller you are from a real login instead of a header
+- The React frontend
+- Deploy, after moving my laptop to Python 3.12
+- Known gaps: COD shipments (lost Express COD needs 15 days, not 7), a military shipment imported without a destination type gets domestic dates, and the agent says "drafted" when the drafts already existed
