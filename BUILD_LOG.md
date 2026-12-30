@@ -466,8 +466,34 @@ Each IP address now gets 10 AI questions a minute and 60 other requests a minute
 
 ---
 
+## Day 10 (Dec 30): real logins and a frontend
+
+### Clerk login
+Until today, the API learned which seller you were from a header anyone could type. Now sellers sign in with Clerk, using Google or email, and the frontend sends Clerk's signed token with every request. The API checks four things before showing any data: that the token's signature matches Clerk's public keys, that it came from my Clerk app, that it hasn't expired, and that it was issued for my frontend. Then it maps the Clerk user to a seller through a `clerk_user_id` column I'd already added to the sellers table on Day 8. I tested it by asking for claims with no token and with the old fake header. Both came back 401.
+
+I used Clerk instead of writing my own login because storing passwords, sessions and Google sign-in safely is exactly where homemade auth goes wrong.
+
+### A bug I found myself
+After adding the Clerk check, 8 API tests started failing with 401s. Instead of asking for the fix, I worked through it with questions: what does 401 mean here, which setting picks the login mode, and where does that setting come from? The answer was that my `.env` now said `CLAIMBACK_AUTH=clerk`, the tests loaded `.env` too, and so they ran in Clerk mode without any tokens. I fixed it the same way I'd already kept tests off the real database: `conftest.py` sets the mode to header before anything else loads. I'm practicing this on purpose, because a friend who interviewed at Capital One said their SWE interviews are mostly debugging: form your own hypothesis first, then check it.
+
+### Building the frontend by hand
+I built the React frontend (Vite, TypeScript, Tailwind) myself from skeletons with TODOs, instead of pasting finished code:
+- `api.ts`: one helper that adds the token and turns errors into readable messages, so no screen repeats that code.
+- `ShipmentCard` and `ShipmentList`: each problem shipment with its verdict, payout, missing documents and their rules, and days left in red when it's 7 or fewer.
+- `ClaimList`: Approve and Reject buttons for pending claims. After a click, it reloads from the API so the screen always matches the database.
+
+Clicking Approve on SHP-1021 went through Clerk, the API's eligibility recheck, and into Postgres, with `approved_at` set to the second I clicked.
+
+### Things that tripped me up
+- **VS Code auto-imported the wrong thing.** When I typed `path`, it quietly added `import path from "path/win32"`, a Node tool for Windows file paths, and my API call used that instead of the URL. Now I check what got added to my imports.
+- **Correct code, no styling.** Tailwind wasn't applying, even though all three setup files were right. The frontend server had been running since before I switched branches and was serving an old version. Restarting it fixed everything. When the code is right but the app acts like it isn't, restart the server first.
+- **Steps in the wrong order.** I branched from `main` before merging the Clerk PR, so my new branch was missing the whole frontend. Pulling `main` after the merge fixed it.
+
+---
+
 ## Next
-- Clerk login, so the API knows which seller you are from a real login instead of a header
-- The React frontend
-- Deploy, after moving my laptop to Python 3.12
+- An "Ask ClaimBack" box for questions to the agent, and showing missed claims and note warnings
+- Polish: empty, loading and error states, mobile, and a per-claim error when approve or reject fails
+- Unit tests for the Clerk login path
+- Deploy on Railway with Serverless turned on, after moving my laptop to Python 3.12
 - Known gaps: COD shipments (lost Express COD needs 15 days, not 7), a military shipment imported without a destination type gets domestic dates, and the agent says "drafted" when the drafts already existed
