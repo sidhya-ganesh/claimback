@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Show, SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/react";
+import ShipmentList from "./ShipmentList";
 
 const API = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
@@ -54,8 +55,11 @@ export default function App() {
         </div>
       </Show>
 
-      <Show when="signed-in">
+       <Show when="signed-in">
         <UserButton />
+        <h2 className="text-xl font-semibold text-slate-800">Problem shipments</h2>
+        <ShipmentList />
+        <h2 className="text-xl font-semibold text-slate-800">Your claims</h2>
         <Claims />
       </Show>
     </div>
