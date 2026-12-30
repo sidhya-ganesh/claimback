@@ -10,6 +10,15 @@ from slowapi.util import get_remote_address
 from pydantic import BaseModel, Field
 
 import tools
+import os
+import jwt
+from fastapi.middleware.cors import CORSMiddleware
+from jwt import PyJWKClient
+
+AUTH_MODE = os.getenv("CLAIMBACK_AUTH", "header")          # "clerk" for real logins; tests use "header"
+CLERK_ISSUER = os.getenv("CLERK_ISSUER", "")
+FRONTEND_ORIGINS = ["http://localhost:5173"]
+_jwks = PyJWKClient(f"{CLERK_ISSUER}/.well-known/jwks.json") if CLERK_ISSUER else None
 from agent import run_agent
 import agent as agent_module
 
@@ -18,11 +27,37 @@ app = FastAPI(title="ClaimBack API")
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)     # returns 429 Too Many Requests
 app.add_middleware(SlowAPIMiddleware)                                          # applies the default to every endpoint
+app.add_middleware(CORSMiddleware, allow_origins=FRONTEND_ORIGINS,
+                   allow_methods=["*"], allow_headers=["*"])
+
+def seller_for_clerk_user(clerk_user_id):
+    from db import SessionLocal, Seller
+    with SessionLocal() as session:
+        seller = session.query(Seller).filter_by(clerk_user_id=clerk_user_id).first()
+        return seller.id if seller else None
 
 
-def current_seller(x_seller_id: Optional[str] = Header(default=None)):
-    """TEMPORARY until Clerk login (Jan 2): the seller comes from a header.
-    The seller never comes from the request body or the AI."""
+def current_seller(authorization: Optional[str] = Header(default=None),
+                   x_seller_id: Optional[str] = Header(default=None)):
+    """Who is making this request. With Clerk on, only a valid signed-in token counts."""
+    if AUTH_MODE == "clerk":
+        if not authorization or not authorization.startswith("Bearer "):
+            raise HTTPException(status_code=401, detail="Sign in required")
+        token = authorization[len("Bearer "):]
+        try:
+            key = _jwks.get_signing_key_from_jwt(token).key        # Clerk's public key
+            claims = jwt.decode(token, key, algorithms=["RS256"], issuer=CLERK_ISSUER,
+                                leeway=5, options={"require": ["exp", "sub", "iss"]})
+        except jwt.PyJWTError:
+            raise HTTPException(status_code=401, detail="Invalid or expired sign-in")
+        if claims.get("azp") and claims["azp"] not in FRONTEND_ORIGINS:
+            raise HTTPException(status_code=401, detail="Request from an unknown site")
+        seller = seller_for_clerk_user(claims["sub"])
+        if not seller:
+            raise HTTPException(status_code=403, detail="This account isn't linked to a seller yet")
+        return seller
+
+    # Header mode, for tests and local scripts only. Never used when CLAIMBACK_AUTH=clerk.
     known = {s["seller_id"] for s in tools.SHIPMENTS.values()}
     if not x_seller_id or x_seller_id not in known:
         raise HTTPException(status_code=401, detail="Unknown seller")
