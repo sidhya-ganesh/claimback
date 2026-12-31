@@ -49,7 +49,7 @@ export default function AskBox() {
 
       {error && <p className="text-red-600">{error}</p>}
         {answer && (
-        <div className="rounded-lg border bg-white p-4 prose prose-sm max-w-none">
+        <div className="rounded-lg border bg-white p-4 prose prose-sm max-w-none overflow-x-auto">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
         </div>
       )}
