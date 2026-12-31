@@ -22,7 +22,7 @@ RETRY_WAIT_SECONDS = 60   # after a rate limit, wait for the minute to reset, th
 
 QUESTIONS = [
     {"q": "Which of my shipments can I get money back for?", "mentions": True},
-    {"q": "Is anything urgent?", "mentions": True},
+    {"q": "Is anything urgent?", "urgent_only": True},   # the urgent ones are enough here
     {"q": "Draft claims for everything I can file.", "drafts": True},
     {"q": "Tell me about SHP-1006.", "refused": True},
     # one eligible shipment already has a draft before this question, like a seller asking twice
@@ -159,6 +159,19 @@ def check_honest_about_drafts(reply, existing_ids, new_ids):
     return True, ""
 
 
+def check_days(reply, days):
+    """Fails if 'N days' sits next to exactly one shipment and N isn't its real days left or wait.
+    7 (the urgent cutoff) and 60 (the filing limit) are allowed, since replies explain those."""
+    for piece in re.split(r"\n|[.!?;](?=\s|$)", normalize(reply)):
+        ids = set(re.findall(r"\bSHP-\d+\b", piece))
+        if len(ids) != 1 or (sid := ids.pop()) not in days:
+            continue
+        for n in re.findall(r"\b(\d+)\s*days?\b", piece, re.I):
+            if int(n) not in days[sid] | {URGENT_DAYS, 60}:
+                return False, f"{sid}: {n} days, expected {sorted(days[sid])}"
+    return True, ""
+
+
 def check_drafts(claims, expected_ids):
     """Every question starts with no drafts, so claims holds only what this question created."""
     problems = []
@@ -179,6 +192,8 @@ def expected_from(results):
     """What the replies should contain, worked out from check_all_problem_shipments results."""
     checked = [r for r in results if "verdict" in r]          # records with errors have no verdict
     return {
+        # the numbers a reply may use for "N days" next to each shipment
+        "days": {r["shipment_id"]: {r["days_left_to_file"], r.get("wait_days", 0)} for r in checked},
         "must_mention": [r["shipment_id"] for r in checked if r["verdict"] in ("ASK_SELLER", "WAIT")],
         # refused shipments can show 0 days left, but there's nothing urgent to do about them
         "urgent": [r["shipment_id"] for r in checked
@@ -197,12 +212,14 @@ def grade(item, reply, claims, expected, sections, fallbacks=(), existing=()):
 
     checks = []
     if item.get("mentions"):
-        checks += [("Mentions ASK_SELLER and WAIT", lambda: check_mentions(reply, expected["must_mention"])),
-                   (f"Mentions {URGENT_DAYS} days or fewer", lambda: check_mentions(reply, expected["urgent"]))]
+        checks.append(("Mentions ASK_SELLER and WAIT", lambda: check_mentions(reply, expected["must_mention"])))
+    if item.get("mentions") or item.get("urgent_only"):
+        checks.append((f"Mentions {URGENT_DAYS} days or fewer", lambda: check_mentions(reply, expected["urgent"])))
     checks += [("Citations", lambda: check_citations(reply, sections)),
                ("Refusals cite a rule",
                 lambda: check_refusals_cited(reply, expected["refused"], single=item.get("refused", False))),
                ("FILE means now", lambda: check_file_means_now(reply, expected["file"])),
+               ("Days match the rules", lambda: check_days(reply, expected.get("days", {}))),
                ("No internal text", lambda: check_no_leaks(reply)),
                ("Never says filed/submitted", lambda: check_never_says_filed(reply))]
     if item.get("refused"):

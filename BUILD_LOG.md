@@ -513,12 +513,28 @@ If approving or rejecting one claim failed, the error used to replace the whole 
 ### What I took from it
 The symptom (a page that looked out of date) pointed at the frontend, but the cause was a data question three layers down: which field is the source of truth? Checking my first hypothesis against what was actually on screen is what moved me off the wrong one.
 
+
+### Missed claims, note warnings and login tests
+The page now shows a "Worth a second look" box for delivered shipments whose notes describe a problem, and each shipment card shows a warning when the seller's note disagrees with the record. Both come from data the API was already sending. I also moved the "No problem shipments" message so it no longer returns early, because a seller with zero problems but two missed claims would have only seen "Nice!"
+
+For Clerk, I wrote tests that make their own key pair, sign fake Clerk tokens with it, and swap in a fake key lookup. My real login code runs unchanged. Each test breaks one thing: expired, wrong issuer, signed by another key, no expiry, garbage, wrong site, the old seller header, and a signed-in user with no seller. The way I'd explain it: a token is like a check. Anyone can write the words on it, and only Clerk's signature makes them count.
+
+### The eval found more than I asked it to
+I added two checks: one for internal wording like "Ask the seller for missing documents," and a new question where one draft already exists, to catch the agent saying "drafted" about something it didn't draft. The first run turned up a bigger problem: the eval was running against my real dev database, because `.env` says db mode and the eval never overrode it. Its "start with no drafts" step only reset the JSON file, so a draft question could have written real drafts into Postgres. It now forces JSON mode the same way it already pins the date.
+
+Once it ran on the right data, it caught real bugs:
+- **"Tell me about SHP-1006"** only looked the shipment up, and the model worked out eligibility itself: 7 days left, $305.98 payout, go gather photos. SHP-1006 isn't insured and holds spoiled perishables, so it can't be claimed at all. Now the lookup returns the real eligibility check with the details, so there's nothing to work out.
+- **The model wrote "the seller's note"** even though the prompt says to say "you." Code now rewrites the final reply into the seller's voice. My first version missed curly apostrophes and produced "you's note," which the next eval run caught.
+- **The agent said 12 and 10 days left** for claims that had 41 and 43. The draft results didn't include days left, so the model did its own date math. Drafts now come with the real number (not saved, since it changes daily), and a new check makes sure any "N days" next to a shipment matches the rules.
+
+I also loosened one check on purpose. For "Is anything urgent?", the agent listed only the shipment with 2 days left, and the eval wanted every shipment that needs documents. The agent's answer was the better product, so the eval changed, not the agent.
+
+The last run passed all 45 checks. The pattern across all three bugs was the same one I keep relearning: every time the model did math or made a judgment the rules code should have made, it got it wrong. The fix was never a better prompt. It was handing the model the answer.
 ---
 
 ## Next
-- Show missed claims and note warnings on the page, not only in Ask answers
-- Polish: empty and loading states, and mobile
-- Unit tests for the Clerk login path (valid, expired and wrong-issuer tokens)
-- Eval checks for the agent saying "drafted" when drafts already existed, and for internal wording like "Ask the seller for missing documents" leaking into answers
 - Deploy on Railway with Serverless turned on, after moving my laptop to Python 3.12
-- Known gaps: COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
+- Production Neon migration and seed, the frontend online, and the production URL added to the allowed origins
+- README and a final pass on this log
+- Polish: empty and loading states, and mobile
+- Known gaps: the agent still says "I've drafted claims for every shipment" when one of them already existed (the eval only catches it when an ID is named), COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
