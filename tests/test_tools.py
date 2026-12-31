@@ -362,6 +362,21 @@ def test_draft_all_fileable_never_drafts_twice(monkeypatch):
     assert second["drafted"] == [] and len(second["already_drafted"]) == 2
     assert len(tools._load_claims()) == 2
 
+@pytest.mark.parametrize("decide", [tools.approve_claim, tools.reject_claim])
+def test_decided_claim_blocks_a_new_draft(monkeypatch, decide):
+    monkeypatch.setattr(tools, "SHIPMENTS", {i: make_shipment(i) for i in ("SHP-1", "SHP-2")})
+    tools.draft_claim("SHP-1", SELLER)
+    decide("SHP-1", SELLER)
+
+    check = tools.check_eligibility("SHP-1", SELLER)
+    result = tools.draft_all_fileable(SELLER)
+
+    assert check["verdict"] == "REFUSE"
+    assert "already" in check["blocking_reasons"][0]["reason"]
+    assert [c["shipment_id"] for c in result["drafted"]] == ["SHP-2"]
+    assert result["already_drafted"] == []
+
+
 def fake_classifier(label, conf=0.99):
     return lambda text, use_llm=True: {"label": label, "confidence": conf, "source": "distilbert"}
 
