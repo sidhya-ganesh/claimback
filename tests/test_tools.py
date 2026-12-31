@@ -377,6 +377,15 @@ def test_decided_claim_blocks_a_new_draft(monkeypatch, decide):
     assert result["already_drafted"] == []
 
 
+def test_lookup_includes_the_real_verdict():
+    add_shipments(make_shipment("TEST-1", insured=False))
+
+    result = tools.lookup_shipment("TEST-1", SELLER)
+
+    assert result["shipment"]["shipment_id"] == "TEST-1"
+    assert result["eligibility"]["verdict"] == "REFUSE"
+
+
 def fake_classifier(label, conf=0.99):
     return lambda text, use_llm=True: {"label": label, "confidence": conf, "source": "distilbert"}
 

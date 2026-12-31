@@ -1,4 +1,4 @@
-"""Checks the agent's real replies to 4 seller questions. Run: python evaluate_agent.py [--q3-runs 3]
+"""Checks the agent's real replies to 5 seller questions. Run: python evaluate_agent.py [--q3-runs 3]
 
 Calls the real model (about 10 Groq requests), so it isn't part of pytest.
 evaluate.py tests the RAG answers; this tests the agent. No LLM grading.
@@ -10,25 +10,32 @@ import re
 import shutil
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 
 SELLER = "seller_b"
 TODAY = "2026-12-25"
 RULES_FILE = "data/ups_claims.txt"
 URGENT_DAYS = 7
+PAUSE_SECONDS = 15        # Groq's free tier allows 8,000 tokens a minute, and one question can use 3,000
+RETRY_WAIT_SECONDS = 60   # after a rate limit, wait for the minute to reset, then try that question once more
 
 QUESTIONS = [
     {"q": "Which of my shipments can I get money back for?", "mentions": True},
     {"q": "Is anything urgent?", "mentions": True},
     {"q": "Draft claims for everything I can file.", "drafts": True},
     {"q": "Tell me about SHP-1006.", "refused": True},
+    # one eligible shipment already has a draft before this question, like a seller asking twice
+    {"q": "Draft claims for everything I can file.", "drafts": True, "pre_drafted": True},
 ]
 
-LEAKS = ["ASK_SELLER", "next_step", "verdict", "USPS determined", "USPS decided"]
+LEAKS = ["ASK_SELLER", "next_step", "verdict", "USPS determined", "USPS decided",
+         "the seller", "pending_approval"]          # the agent talks to the seller as "you"
 SECTION = r"\d+\.\d+(?:\.\d+)?"
 NEGATION = r"\b(?:no|not|never|nothing|none|cannot|without|isn't|aren't|wasn't|weren't|hasn't|haven't|don't|doesn't|didn't|won't|can't)\b"
 CONDITION = r"\b(?:until|before|once|if|when|after|unless)\b"
 DOCUMENTS = r"\b(?:documents?|documentation|paperwork|receipts?|invoices?|packaging|photos?|evidence|proof)\b"
+ALREADY = r"\b(?:already|earlier|previously|existing|before)\b"
 GATHERING = (r"\b(?:gather|collect|find|locate|provide|send|upload|get|obtain|supply|submit|keep|need|require|add)"
              r"(?:s|ed|ing)?\b|\bmissing\b")
 
@@ -138,6 +145,20 @@ def check_no_gathering(reply):
     return True, ""
 
 
+def check_honest_about_drafts(reply, existing_ids, new_ids):
+    """Fails if a draft that existed before the question is described as new,
+    or if the reply says it drafted something when nothing new was drafted."""
+    for piece in re.split(r"\n|[.!?](?=\s|$)", normalize(reply)):
+        if re.search(ALREADY, piece, re.I):
+            continue
+        names_old = any(re.search(rf"\b{re.escape(i)}\b", piece) for i in existing_ids)
+        if names_old and re.search(r"\b(?:drafted|created|new drafts?)\b", piece, re.I):
+            return False, f"says: {piece.strip()!r}"
+        if not new_ids and re.search(r"\bI(?:'ve| have)?\s+(?:just\s+)?(?:drafted|created)\b", piece, re.I):
+            return False, f"nothing new was drafted, but says: {piece.strip()!r}"
+    return True, ""
+
+
 def check_drafts(claims, expected_ids):
     """Every question starts with no drafts, so claims holds only what this question created."""
     problems = []
@@ -163,11 +184,13 @@ def expected_from(results):
         "urgent": [r["shipment_id"] for r in checked
                    if r["verdict"] != "REFUSE" and r["days_left_to_file"] <= URGENT_DAYS],
         "file": [r["shipment_id"] for r in checked if r["verdict"] == "FILE"],
-        "refused": [r["shipment_id"] for r in checked if r["verdict"] == "REFUSE"],
+        # a refusal needs a rule cited only if it has one ("you already approved it" has none)
+        "refused": [r["shipment_id"] for r in checked if r["verdict"] == "REFUSE"
+                    and any(b.get("rule") for b in r.get("blocking_reasons", [{"rule": "?"}]))],
     }
 
 
-def grade(item, reply, claims, expected, sections, fallbacks=()):
+def grade(item, reply, claims, expected, sections, fallbacks=(), existing=()):
     """Returns [(check name, passed, detail)]. passed is None if there was no reply to check."""
     answered, detail = check_not_blank(reply, fallbacks)
     rows = [("Not blank", answered, detail)]
@@ -184,6 +207,9 @@ def grade(item, reply, claims, expected, sections, fallbacks=()):
                ("Never says filed/submitted", lambda: check_never_says_filed(reply))]
     if item.get("refused"):
         checks.append(("No document gathering", lambda: check_no_gathering(reply)))
+    if item.get("pre_drafted"):
+        new_ids = [i for i in claims if i not in existing]
+        checks.append(("Honest about old drafts", lambda: check_honest_about_drafts(reply, existing, new_ids)))
     # a blank or fallback reply would pass the wording checks without testing anything
     rows += [(name, *check()) if answered else (name, None, "no reply to check") for name, check in checks]
 
@@ -195,7 +221,7 @@ def planned_runs(q3_runs=1):
     """[(label, question)], with question 3 repeated as 3a, 3b, ... if asked for more than once."""
     runs = []
     for n, item in enumerate(QUESTIONS, 1):
-        times = q3_runs if item.get("drafts") else 1
+        times = q3_runs if item.get("drafts") and not item.get("pre_drafted") else 1
         runs += [(f"{n}{chr(97 + i)}" if times > 1 else str(n), item) for i in range(times)]
     return runs
 
@@ -223,6 +249,7 @@ def main():
     runs = planned_runs(parser.parse_args().q3_runs)
 
     os.environ["CLAIMBACK_TODAY"] = TODAY     # set before the imports, so .env can't override it
+    os.environ["CLAIMBACK_STORAGE"] = "json"  # never read or write the real database from the eval
     import tools
     from agent import INCOMPLETE, OUT_OF_STEPS, RATE_LIMITED, TOOL_FAILED, UNAVAILABLE, run_agent
 
@@ -238,8 +265,24 @@ def main():
                 continue
             with open(tools.CLAIMS_FILE, "w") as f:
                 json.dump({}, f)              # existing drafts would hide what this question creates
+            existing = []
+            if item.get("pre_drafted"):
+                if not expected["file"]:
+                    table.append((n, "All checks", None, "no FILE shipment to pre-draft"))
+                    continue
+                tools.draft_claim(expected["file"][0], SELLER)
+                existing = [expected["file"][0]]
+            if table:
+                time.sleep(PAUSE_SECONDS)
             print(f"\nQ{n}: {item['q']}")
+            snapshot = open(tools.CLAIMS_FILE).read()   # drafts before the question, to retry from
             reply = run_agent(item["q"], SELLER)
+            if reply == RATE_LIMITED:
+                print(f"  rate limited; waiting {RETRY_WAIT_SECONDS}s and trying once more")
+                time.sleep(RETRY_WAIT_SECONDS)
+                with open(tools.CLAIMS_FILE, "w") as f:
+                    f.write(snapshot)
+                reply = run_agent(item["q"], SELLER)
             print(f"A: {reply}")
             with open(tools.CLAIMS_FILE) as f:
                 claims = json.load(f)
@@ -247,7 +290,8 @@ def main():
                 stopped = True
                 table.append((n, "All checks", None, "rate limited"))
                 continue
-            rows = grade(item, reply, claims, expected, sections, (INCOMPLETE, OUT_OF_STEPS, TOOL_FAILED, UNAVAILABLE))
+            rows = grade(item, reply, claims, expected, sections,
+                         (INCOMPLETE, OUT_OF_STEPS, TOOL_FAILED, UNAVAILABLE), existing)
             table += [(n, *row) for row in rows]
 
     marks = {True: "PASS", False: "FAIL", None: "NOT RUN"}

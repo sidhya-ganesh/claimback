@@ -50,7 +50,8 @@ def test_rule_sections_reads_headings_only():
 
 @pytest.mark.parametrize("reply, ok", [
     ("You can file this one.", True), ("The Verdict is no.", False),
-    ("ASK_SELLER", False), ("next_step: file", False), ("USPS decided this.", False)])
+    ("ASK_SELLER", False), ("next_step: file", False), ("USPS decided this.", False),
+    ("Status: Ask the seller for missing documents", False), ("SHP-1 is pending_approval.", False)])
 def test_no_leaks(reply, ok):
     assert ev.check_no_leaks(reply)[0] is ok
 
@@ -94,6 +95,14 @@ def test_expected_from_groups_by_verdict():
     got = ev.expected_from([{"shipment_id": "E", "error": "no date"}, r("A", "ASK_SELLER", 7),
                             r("F", "FILE", 8), r("W", "WAIT", 50), r("R", "REFUSE", 0)])
     assert got == {"must_mention": ["A", "W"], "urgent": ["A"], "file": ["F"], "refused": ["R"]}
+
+
+def test_refusal_without_a_rule_needs_no_citation():
+    decided = {"shipment_id": "D", "verdict": "REFUSE", "days_left_to_file": 40,
+               "blocking_reasons": [{"reason": "You already approved a claim for this shipment.", "rule": None}]}
+    uninsured = {"shipment_id": "U", "verdict": "REFUSE", "days_left_to_file": 40,
+                 "blocking_reasons": [{"reason": "Shipment wasn't insured.", "rule": "4.3"}]}
+    assert ev.expected_from([decided, uninsured])["refused"] == ["U"]
 
 
 def test_grade_does_not_pass_wording_checks_on_a_fallback_reply():
@@ -150,5 +159,17 @@ def test_file_means_now(reply, ok):
 
 
 def test_planned_runs_repeats_only_question_3():
-    assert [label for label, _ in ev.planned_runs()] == ["1", "2", "3", "4"]
-    assert [label for label, _ in ev.planned_runs(3)] == ["1", "2", "3a", "3b", "3c", "4"]
+    assert [label for label, _ in ev.planned_runs()] == ["1", "2", "3", "4", "5"]
+    assert [label for label, _ in ev.planned_runs(3)] == ["1", "2", "3a", "3b", "3c", "4", "5"]
+
+
+@pytest.mark.parametrize("reply, existing, new, ok", [
+    ("SHP-1 already had a draft. I drafted SHP-2.", ["SHP-1"], ["SHP-2"], True),
+    ("I drafted SHP-2. SHP-1 was drafted earlier.", ["SHP-1"], ["SHP-2"], True),
+    ("Nothing new to draft: your eligible claims already have drafts.", ["SHP-1"], [], True),
+    ("I've drafted SHP-1 and SHP-2.", ["SHP-1"], ["SHP-2"], False),          # SHP-1 isn't new
+    ("| SHP-1 | drafted |", ["SHP-1"], ["SHP-2"], False),                    # table row counts too
+    ("I've drafted claims for everything eligible.", ["SHP-1"], [], False),  # the Dec 31 bug
+])
+def test_honest_about_drafts(reply, existing, new, ok):
+    assert ev.check_honest_about_drafts(reply, existing, new)[0] is ok
