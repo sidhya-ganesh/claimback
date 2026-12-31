@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useAuth } from "@clerk/react";
 import { apiFetch } from "./api";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export default function AskBox() {
   const { getToken } = useAuth();
@@ -46,7 +48,11 @@ export default function AskBox() {
       </form>
 
       {error && <p className="text-red-600">{error}</p>}
-      {answer && <div className="rounded-lg border bg-white p-4 whitespace-pre-wrap">{answer}</div>}
+        {answer && (
+        <div className="rounded-lg border bg-white p-4 prose prose-sm max-w-none">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
+        </div>
+      )}
     </div>
   );
 }
