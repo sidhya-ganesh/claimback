@@ -6,6 +6,7 @@ type Shipment = {
   max_payout: number;
   missing_documents: { document: string; rule: string }[];
   blocking_reasons: { reason: string; rule: string | null }[];
+  note_check: { warning: string | null } | null;
 };
 
 export type { Shipment };
@@ -28,6 +29,11 @@ export default function ShipmentCard({ s }: { s: Shipment }) {
             </li>
           ))}
         </ul>
+      )}
+
+      {/*if the note check found a problem, show its warning */}
+      {s.note_check?.warning && (
+        <p className="mt-2 text-sm text-amber-700">{s.note_check.warning}</p>
       )}
 
       {/*show the days left to file. Show in red if it's 7 or fewer */}
