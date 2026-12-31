@@ -12,6 +12,6 @@ export async function apiFetch(
     headers: { ...options.headers, Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
   });
   const body = await res.json();
-  if (!res.ok) throw new Error(body.detail ?? `Request failed (${res.status})`);
+    if (!res.ok) throw new Error(body.detail ?? body.error ?? `Request failed (${res.status})`);
   return body;
 }
