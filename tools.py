@@ -104,7 +104,8 @@ def lookup_shipment(shipment_id, seller_id):
     s = _get(shipment_id, seller_id)
     if s is None:
         return {"found": False, "message": f"No shipment '{shipment_id}' found for this seller."}
-    return {"found": True, "shipment": s}
+    # the verdict comes with the details, so the model never works out eligibility on its own
+    return {"found": True, "shipment": s, "eligibility": check_eligibility(shipment_id, seller_id)}
 
 
 def list_problem_shipments(seller_id):
@@ -155,7 +156,7 @@ def check_eligibility(shipment_id, seller_id):
         blocking.append({"reason": "A claim already exists for this shipment.", "rule": None})
     claim = _load_claims().get(s["shipment_id"])   # claims made in ClaimBack; works in json and db mode
     if claim and claim["status"] in DECIDED:       # a pending draft doesn't block: approval needs FILE
-        blocking.append({"reason": f"The seller already {claim['status']} a claim for this shipment.",
+        blocking.append({"reason": f"You already {claim['status']} a claim for this shipment.",
                          "rule": None})
     if days_left < 0:
         blocking.append({"reason": f"Mailed {days_since} days ago; the {latest}-day filing limit has passed.", "rule": "1.4"})

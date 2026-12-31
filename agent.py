@@ -64,7 +64,8 @@ TOOLS = [
         "parameters": {"type": "object", "properties": {}}}},
     {"type": "function", "function": {
         "name": "lookup_shipment",
-        "description": "Returns full details for one shipment by its ID.",
+        "description": ("Returns full details for one shipment by its ID, plus its eligibility check. "
+                        "Use the eligibility verdict, days left and payout from that check; never work them out yourself."),
         "parameters": {"type": "object",
                        "properties": {"shipment_id": {"type": "string", "description": "e.g. 'SHP-1021'"}},
                        "required": ["shipment_id"]}}},
@@ -241,6 +242,23 @@ def _plain(text):
     return text
 
 
+SELLER_VOICE = [                                   # internal wording the model sometimes copies
+    (r"\bask the seller for\b", "you need"),
+    (r"\bask the seller to\b", "please"),
+    (r"\bthe seller['\u2019]s\b", "your"),          # straight or curly apostrophe
+    (r"\bthe seller\b", "you"),
+    (r"\bpending_approval\b", "waiting for your approval"),
+    (r"\bmissing_contents\b", "missing contents"),
+]
+
+
+def in_seller_voice(reply):
+    """The reply is read by the seller, so 'the seller' becomes 'you'."""
+    for pattern, plain in SELLER_VOICE:
+        reply = re.sub(pattern, lambda m: plain.capitalize() if m[0][0].isupper() else plain, reply, flags=re.I)
+    return reply
+
+
 def add_note_warnings(reply, note_warnings):
     """If the model didn't mention a shipment's note warning, code adds it."""
     plain_lines = _plain(reply).lower().splitlines()
@@ -335,7 +353,7 @@ def _run_agent(question, seller_id, usage):
                 blank_retried = True
                 options = {"max_completion_tokens": 8192}   # more room for the answer on the retry
                 continue
-            reply = add_refusal_rules(fix_citations(msg.content), refused, overview)
+            reply = add_refusal_rules(fix_citations(in_seller_voice(msg.content)), refused, overview)
             reply = add_note_warnings(reply, note_warnings)
             return add_missed_claims(add_waiting_shipments(reply, seller_id), seller_id) if overview else reply
         messages.append(msg)
@@ -360,6 +378,8 @@ def _run_agent(question, seller_id, usage):
                 checks = [result]
             elif name == "check_all_problem_shipments":
                 checks = result.get("results", []) + [result.get("requested", {})]
+            elif name == "lookup_shipment":
+                checks = [result.get("eligibility") or {}]
             refused.update({r["shipment_id"]: r for r in checks if r.get("verdict") == "REFUSE"})
             note_warnings.update({r["shipment_id"]: r["note_check"]["warning"] for r in checks
                 if (r.get("note_check") or {}).get("warning")})

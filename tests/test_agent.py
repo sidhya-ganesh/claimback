@@ -339,3 +339,16 @@ def test_model_cannot_choose_a_seller_or_approve():
     assert "seller_id" not in json.dumps(agent.TOOLS)
     assert "approve_claim" not in agent.TOOL_NAMES
     assert "draft_all_fileable" in agent.TOOL_NAMES
+
+
+@pytest.mark.parametrize("reply, expected", [
+    ("Status: Ask the seller for missing documents", "Status: You need missing documents"),
+    ("Ask the seller to confirm the record.", "Please confirm the record."),
+    ("The seller's note says it was lost.", "Your note says it was lost."),
+    ("We need the seller to check.", "We need you to check."),
+    ("You can file this one.", "You can file this one."),
+    ("but the seller\u2019s note says there was a problem", "but your note says there was a problem"),
+    ("| SHP-1 | missing_contents | pending_approval |", "| SHP-1 | missing contents | waiting for your approval |"),
+])
+def test_reply_talks_to_the_seller_as_you(reply, expected):
+    assert agent.in_seller_voice(reply) == expected
