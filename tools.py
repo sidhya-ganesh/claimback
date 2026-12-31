@@ -295,7 +295,8 @@ def draft_claim(shipment_id, seller_id):
     shipment_id = check["shipment_id"]             # the stored ID, without stray spaces
     claims = _load_claims()
     if shipment_id in claims:                      # never draft twice
-        return {"drafted": False, "message": "A draft already exists.", "claim": claims[shipment_id]}
+        return {"drafted": False, "message": "A draft already exists.", "claim": claims[shipment_id],
+                "days_left_to_file": check["days_left_to_file"]}
 
     s = SHIPMENTS[shipment_id]
     claim = {
@@ -310,7 +311,7 @@ def draft_claim(shipment_id, seller_id):
     }
     claims[shipment_id] = claim
     _save_claims(claims)
-    return {"drafted": True, "claim": claim}
+    return {"drafted": True, "claim": claim, "days_left_to_file": check["days_left_to_file"]}
 
 
 def draft_all_fileable(seller_id):
@@ -321,7 +322,9 @@ def draft_all_fileable(seller_id):
             continue
         result = draft_claim(r["shipment_id"], seller_id)
         if "claim" in result:
-            (drafted if result["drafted"] else already_drafted).append(result["claim"])
+            # days left goes with the reply, not the saved draft, since it changes every day
+            claim = {**result["claim"], "days_left_to_file": r["days_left_to_file"]}
+            (drafted if result["drafted"] else already_drafted).append(claim)
     return {"drafted": drafted, "already_drafted": already_drafted}
 
 

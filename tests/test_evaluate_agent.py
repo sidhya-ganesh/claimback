@@ -94,7 +94,9 @@ def test_expected_from_groups_by_verdict():
         return {"shipment_id": i, "verdict": verdict, "days_left_to_file": days}
     got = ev.expected_from([{"shipment_id": "E", "error": "no date"}, r("A", "ASK_SELLER", 7),
                             r("F", "FILE", 8), r("W", "WAIT", 50), r("R", "REFUSE", 0)])
-    assert got == {"must_mention": ["A", "W"], "urgent": ["A"], "file": ["F"], "refused": ["R"]}
+    assert {k: v for k, v in got.items() if k != "days"} == \
+        {"must_mention": ["A", "W"], "urgent": ["A"], "file": ["F"], "refused": ["R"]}
+    assert got["days"]["F"] == {8, 0}
 
 
 def test_refusal_without_a_rule_needs_no_citation():
@@ -173,3 +175,22 @@ def test_planned_runs_repeats_only_question_3():
 ])
 def test_honest_about_drafts(reply, existing, new, ok):
     assert ev.check_honest_about_drafts(reply, existing, new)[0] is ok
+
+
+@pytest.mark.parametrize("reply, ok", [
+    ("| **SHP-1021** | eligible | 41 days | $180.47 |", True),
+    ("SHP-1095 can be filed in 14 days.", True),                   # its wait, not its days left
+    ("SHP-1046 has more than 7 days? No, only 41 days.", True),
+    ("| **SHP-1021** | eligible | 12 days | $180.47 |", False),     # the Dec 31 bug
+    ("SHP-1021 and SHP-1095 have 99 days.", True),                 # two IDs: can't tell whose
+])
+def test_days_match_the_rules(reply, ok):
+    days = {"SHP-1021": {41, 0}, "SHP-1095": {59, 14}, "SHP-1046": {41, 0}}
+    assert ev.check_days(reply, days)[0] is ok
+
+
+def test_urgent_question_only_needs_the_urgent_shipments():
+    expected = {"must_mention": ["A", "W"], "urgent": ["A"], "file": [], "refused": [], "days": {}}
+    rows = {name: passed for name, passed, _ in
+            ev.grade({"q": "?", "urgent_only": True}, "SHP-A has 2 days left.", {}, expected, SECTIONS)}
+    assert "Mentions ASK_SELLER and WAIT" not in rows

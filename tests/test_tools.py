@@ -377,6 +377,15 @@ def test_decided_claim_blocks_a_new_draft(monkeypatch, decide):
     assert result["already_drafted"] == []
 
 
+def test_drafts_come_with_the_real_days_left(monkeypatch):
+    monkeypatch.setattr(tools, "SHIPMENTS", {"SHP-1": make_shipment("SHP-1", days_ago=30)})
+
+    result = tools.draft_all_fileable(SELLER)
+
+    assert result["drafted"][0]["days_left_to_file"] == 30
+    assert "days_left_to_file" not in tools._load_claims()["SHP-1"]   # never saved: it goes stale
+
+
 def test_lookup_includes_the_real_verdict():
     add_shipments(make_shipment("TEST-1", insured=False))
 
