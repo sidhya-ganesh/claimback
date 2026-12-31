@@ -491,9 +491,34 @@ Clicking Approve on SHP-1021 went through Clerk, the API's eligibility recheck, 
 
 ---
 
+## Day 11 (Dec 31): asking questions, and a bug that wasn't where it looked
+
+### Ask ClaimBack
+Sellers can now type a question in plain English, like "Is anything urgent?", and get an answer about their own shipments. The question goes to `/ask` with their Clerk token, and the agent decides which tools to call. The verdicts still come from my Python rules, and code adds the sections a seller has to see: the rules behind each refusal, note warnings, and possible missed claims. Answers come back as markdown, so I render them with `react-markdown` and `remark-gfm` for tables, styled with Tailwind's typography plugin. Wide tables now scroll inside the box instead of spilling off the page.
+
+One small trap: the typography plugin broke the page with an error about `"./typography"` not being exported from `tailwindcss`. The `@` was missing from the package name in my CSS, so it looked inside the main Tailwind package instead of the separate plugin. One character, completely different package.
+
+### The bug
+I'd approved one claim and rejected another, then asked the agent to "draft claims for everything that's eligible." It said it had drafted both, and it gave a made-up reason for the rejection ("the seller's note indicated a problem"). I rejected it myself.
+
+My first guess was that the claims list on the page was stale and needed reloading. But the list showed approved and rejected correctly, so the screen matched the database. The wrong part was what the agent said. Working back from that, I found the real cause: `check_eligibility` decided whether a claim already existed using an `existing_claim` field on the shipment row. That field was copied from my seed data on Day 8 and never updated. Claims made in ClaimBack live in the claims table, so as far as the rules knew, those shipments had never had a claim. They came back as eligible, `draft_all_fileable` found the drafts already there, and the agent called them "drafted" anyway and invented a reason to fill the gap.
+
+My first instinct for a fix was to also update `existing_claim` every time a claim changes, because I thought checking the claims table wouldn't work in the JSON mode my tests use. That would have meant two copies of the same fact, and the next time some code updated one and not the other, I'd be back to this bug. It turned out `_load_claims()` already reads Postgres in db mode and `claims.json` in JSON mode, so `check_eligibility` can just ask it. One source of truth.
+
+The product decision: approved and rejected claims block a new draft, because the seller already decided. A pending draft doesn't block, since approving it reruns the eligibility check and needs it to still pass. I kept `existing_claim` for claims filed outside ClaimBack. Now "Is SHP-1021 eligible?" gets the true answer: "you have already approved a claim for this shipment."
+
+### Errors next to the claim they belong to
+If approving or rejecting one claim failed, the error used to replace the whole claims list. Now each claim keeps its own error, shown on a line under it. I tested it by setting a claim back to pending on the dev database, stopping the API, and clicking Approve. The red message showed up under that claim only. Along the way I learned why React state gets copied instead of changed in place: React only re-renders when it gets a new object, so `{ ...prev, [id]: message }` works and `claimErrors[id] = message` silently does nothing.
+
+### What I took from it
+The symptom (a page that looked out of date) pointed at the frontend, but the cause was a data question three layers down: which field is the source of truth? Checking my first hypothesis against what was actually on screen is what moved me off the wrong one.
+
+---
+
 ## Next
-- An "Ask ClaimBack" box for questions to the agent, and showing missed claims and note warnings
-- Polish: empty, loading and error states, mobile, and a per-claim error when approve or reject fails
-- Unit tests for the Clerk login path
+- Show missed claims and note warnings on the page, not only in Ask answers
+- Polish: empty and loading states, and mobile
+- Unit tests for the Clerk login path (valid, expired and wrong-issuer tokens)
+- Eval checks for the agent saying "drafted" when drafts already existed, and for internal wording like "Ask the seller for missing documents" leaking into answers
 - Deploy on Railway with Serverless turned on, after moving my laptop to Python 3.12
-- Known gaps: COD shipments (lost Express COD needs 15 days, not 7), a military shipment imported without a destination type gets domestic dates, and the agent says "drafted" when the drafts already existed
+- Known gaps: COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
