@@ -1,6 +1,7 @@
 import { Show, SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/react";
 import ShipmentList from "./ShipmentList";
 import ClaimList from "./ClaimList";
+import AskBox from "./AskBox";
 
 
 type Claim = { shipment_id: string; type: string; amount: number; status: string };
@@ -25,6 +26,8 @@ export default function App() {
 
        <Show when="signed-in">
         <UserButton />
+        <h2 className="text-xl font-semibold text-slate-800">Ask ClaimBack</h2>
+        <AskBox />
         <h2 className="text-xl font-semibold text-slate-800">Problem shipments</h2>
         <ShipmentList />
         <h2 className="text-xl font-semibold text-slate-800">Your claims</h2>
