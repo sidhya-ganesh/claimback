@@ -49,6 +49,7 @@ def _note_check(s):
 load_dotenv()   # today() reads CLAIMBACK_TODAY; don't rely on another module to load .env
 
 CLAIMABLE = {"lost", "damaged", "missing_contents"}
+DECIDED = {"approved", "rejected"}                 # claim statuses the seller has already settled
 
 USE_DB = os.getenv("CLAIMBACK_STORAGE") == "db"     # tests and old demos use the JSON files
 
@@ -150,8 +151,12 @@ def check_eligibility(shipment_id, seller_id):
 
     if s["status"] not in CLAIMABLE:
         blocking.append({"reason": f"Status is '{s['status']}', not a claimable problem.", "rule": None})
-    if s["existing_claim"]:
+    if s["existing_claim"]:                        # filed outside ClaimBack, per the seller's records
         blocking.append({"reason": "A claim already exists for this shipment.", "rule": None})
+    claim = _load_claims().get(s["shipment_id"])   # claims made in ClaimBack; works in json and db mode
+    if claim and claim["status"] in DECIDED:       # a pending draft doesn't block: approval needs FILE
+        blocking.append({"reason": f"The seller already {claim['status']} a claim for this shipment.",
+                         "rule": None})
     if days_left < 0:
         blocking.append({"reason": f"Mailed {days_since} days ago; the {latest}-day filing limit has passed.", "rule": "1.4"})
     wait_days = max(earliest - days_since, 0)      # not blocking: it becomes claimable later
