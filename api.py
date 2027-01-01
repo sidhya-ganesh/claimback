@@ -17,7 +17,8 @@ from jwt import PyJWKClient
 
 AUTH_MODE = os.getenv("CLAIMBACK_AUTH", "header")          # "clerk" for real logins; tests use "header"
 CLERK_ISSUER = os.getenv("CLERK_ISSUER", "")
-FRONTEND_ORIGINS = ["http://localhost:5173"]
+# comma-separated, e.g. "http://localhost:5173,https://claimback.up.railway.app"
+FRONTEND_ORIGINS = [o.strip() for o in os.getenv("FRONTEND_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
 _jwks = PyJWKClient(f"{CLERK_ISSUER}/.well-known/jwks.json") if CLERK_ISSUER else None
 from agent import run_agent
 import agent as agent_module
