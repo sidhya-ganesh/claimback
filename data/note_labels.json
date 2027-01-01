@@ -1,0 +1,62 @@
+{
+  "Box arrived taped back up and half empty": {
+    "label": "missing_contents",
+    "confidence": 0.984,
+    "source": "distilbert"
+  },
+  "Box showed up soaked and the mug inside was in pieces": {
+    "label": "damaged",
+    "confidence": 0.932,
+    "source": "llm"
+  },
+  "Customer got the box but one item was missing": {
+    "label": "missing_contents",
+    "confidence": 0.876,
+    "source": "llm"
+  },
+  "Customer said thanks!": {
+    "label": "not_a_claim",
+    "confidence": 0.941,
+    "source": "llm"
+  },
+  "Customer says it never arrived": {
+    "label": "lost",
+    "confidence": 0.983,
+    "source": "distilbert"
+  },
+  "Customer sent photos, corner of the box crushed": {
+    "label": "not_a_claim",
+    "confidence": 0.98,
+    "source": "distilbert"
+  },
+  "Stuck at a sorting facility since early this month": {
+    "label": "lost",
+    "confidence": 0.991,
+    "source": "distilbert"
+  },
+  "Tracking hasn't updated in 3 weeks": {
+    "label": "lost",
+    "confidence": 0.992,
+    "source": "distilbert"
+  },
+  "Tracking still moving": {
+    "label": "not_a_claim",
+    "confidence": 0.616,
+    "source": "llm"
+  },
+  "buyer emailed: box showed up but the necklace wasn't inside": {
+    "label": "missing_contents",
+    "confidence": 0.987,
+    "source": "distilbert"
+  },
+  "customer says it never arrived even though tracking says delivered, checked with neighbors too": {
+    "label": "lost",
+    "confidence": 0.99,
+    "source": "distilbert"
+  },
+  "tracking says delivered but customer never got it, it's been 2 weeks": {
+    "label": "lost",
+    "confidence": 0.992,
+    "source": "distilbert"
+  }
+}

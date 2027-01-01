@@ -1,4 +1,6 @@
-"""Label one seller note: DistilBERT first, the LLM only if it's under 95% sure."""
+"""Label one seller note. Notes labeled ahead of time (data/note_labels.json) are read from that file,
+so the server never needs PyTorch for them. Otherwise DistilBERT first, the LLM only if it's under 95% sure,
+and the LLM alone when PyTorch isn't installed (as on the production server)."""
 import json, os
 from functools import lru_cache
 from pathlib import Path
@@ -6,6 +8,16 @@ from pathlib import Path
 LABELS = ["lost", "damaged", "missing_contents", "perishable_spoiled", "not_a_claim"]
 MODEL_DIR = Path(__file__).resolve().parent.parent / "models" / "distilbert-notes"
 THRESHOLD = 0.95
+LABELS_FILE = Path(__file__).resolve().parent.parent / "data" / "note_labels.json"
+
+
+@lru_cache(maxsize=1)
+def _saved_labels():
+    """Labels made on my laptop by label_notes.py, keyed by the note's text."""
+    try:
+        return json.loads(LABELS_FILE.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
 
 
 @lru_cache(maxsize=1)
@@ -36,7 +48,19 @@ def classify_note(text, use_llm=True):
     """Returns {"label", "confidence", "source"}. source is "distilbert" or "llm"."""
     if not text or not text.strip():
         return {"label": None, "confidence": 0.0, "source": None}
-    import torch
+    saved = _saved_labels().get(text.strip())
+    if saved:
+        return saved
+    try:
+        import torch
+    except ImportError:                           # production: no PyTorch, so the LLM labels new notes
+        if not use_llm:
+            return {"label": None, "confidence": 0.0, "source": None}
+        try:
+            # confidence 0: an LLM-only label never flags a missed claim, which needs 0.95
+            return {"label": _ask_llm(text), "confidence": 0.0, "source": "llm"}
+        except Exception as e:
+            return {"label": None, "confidence": 0.0, "source": None, "llm_error": type(e).__name__}
     tok, model, dev = _bert()
     enc = tok(text, truncation=True, max_length=128, return_tensors="pt")
     with torch.no_grad():

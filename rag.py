@@ -47,6 +47,17 @@ def build_index(chunks):
     # add them with collection.upsert(ids=..., documents=...)
     collection.upsert(ids=ids, documents=chunks)
 
+RULES_FILE = "data/ups_claims.txt"
+
+
+def ensure_index():
+    """A fresh server has no rules index (chroma_db/ isn't in git), so build it once at startup."""
+    if collection.count() == 0:
+        with open(RULES_FILE) as f:
+            build_index(chunk_text(clean_text(f.read())))
+    return collection.count()
+
+
 def retrieve(query, n_results=3):
     # use collection.query(query_texts=[query], n_results=n_results,
     #                      include=["documents", "distances"])
