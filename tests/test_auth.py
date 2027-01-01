@@ -86,9 +86,16 @@ def test_old_seller_header_is_ignored_in_clerk_mode():
     assert e.value.status_code == 401
 
 
-def test_signed_in_but_not_linked_gets_403():
-    err = login(make_token(sub="user_nobody"))
-    assert err.status_code == 403
+def test_first_sign_in_creates_a_seller(monkeypatch):
+    created = []
+    monkeypatch.setattr(api, "create_seller_for_clerk_user", lambda uid: created.append(uid) or "seller_new")
+    assert login(make_token(sub="user_brand_new")) == "seller_new"
+    assert created == ["user_brand_new"]
+
+
+def test_returning_user_gets_their_existing_seller(monkeypatch):
+    monkeypatch.setattr(api, "create_seller_for_clerk_user", lambda uid: pytest.fail("made a second account"))
+    assert login(make_token()) == "seller_b"
 
 
 def test_real_endpoint_accepts_a_valid_token():

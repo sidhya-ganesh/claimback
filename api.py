@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 import tools
 import os
+import uuid
 import jwt
 from fastapi.middleware.cors import CORSMiddleware
 from jwt import PyJWKClient
@@ -38,6 +39,21 @@ def seller_for_clerk_user(clerk_user_id):
         return seller.id if seller else None
 
 
+def create_seller_for_clerk_user(clerk_user_id):
+    """First sign-in: make an empty seller account for this Clerk user."""
+    from sqlalchemy.exc import IntegrityError
+    from db import SessionLocal, Seller
+    seller_id = f"seller_{uuid.uuid4().hex[:10]}"
+    with SessionLocal() as session:
+        session.add(Seller(id=seller_id, clerk_user_id=clerk_user_id))
+        try:
+            session.commit()
+        except IntegrityError:                     # a second request got there first: use its account
+            session.rollback()
+            return seller_for_clerk_user(clerk_user_id)
+    return seller_id
+
+
 def current_seller(authorization: Optional[str] = Header(default=None),
                    x_seller_id: Optional[str] = Header(default=None)):
     """Who is making this request. With Clerk on, only a valid signed-in token counts."""
@@ -53,10 +69,7 @@ def current_seller(authorization: Optional[str] = Header(default=None),
             raise HTTPException(status_code=401, detail="Invalid or expired sign-in")
         if claims.get("azp") and claims["azp"] not in FRONTEND_ORIGINS:
             raise HTTPException(status_code=401, detail="Request from an unknown site")
-        seller = seller_for_clerk_user(claims["sub"])
-        if not seller:
-            raise HTTPException(status_code=403, detail="This account isn't linked to a seller yet")
-        return seller
+        return seller_for_clerk_user(claims["sub"]) or create_seller_for_clerk_user(claims["sub"])
 
     # Header mode, for tests and local scripts only. Never used when CLAIMBACK_AUTH=clerk.
     known = {s["seller_id"] for s in tools.SHIPMENTS.values()}
@@ -73,6 +86,16 @@ class Question(BaseModel):
 @limiter.exempt
 def health():
     return {"ok": True}
+
+
+@app.get("/me")
+def me(seller: str = Depends(current_seller)):
+    return {"seller_id": seller, "shipment_count": tools.shipment_count(seller)}
+
+
+@app.post("/sample-data")
+def sample_data(seller: str = Depends(current_seller)):
+    return tools.add_sample_data(seller)
 
 
 @app.get("/shipments/problems")

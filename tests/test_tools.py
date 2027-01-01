@@ -449,3 +449,49 @@ def test_missed_claims_only_when_confident_and_own_seller(monkeypatch):
     assert [s["shipment_id"] for s in tools.find_missed_claims("seller_b")["shipments"]] == ["A"]
     monkeypatch.setattr(tools, "classify_note", fake_classifier("lost", 0.80))
     assert tools.find_missed_claims("seller_b")["count"] == 0
+
+
+def sample(monkeypatch):
+    rows = [make_shipment("SHP-1", days_ago=10, seller_id="seller_b"),
+            make_shipment("SHP-2", days_ago=50, seller_id="seller_b")]
+    monkeypatch.setattr(tools, "_sample_rows", lambda: rows)
+
+
+def test_sample_data_copies_with_tagged_ids_and_fresh_dates(monkeypatch):
+    sample(monkeypatch)
+    monkeypatch.setenv("CLAIMBACK_TODAY", "2027-01-04")          # 10 days after the demo was made
+
+    result = tools.add_sample_data("seller_9f3a2b7c")
+
+    assert result["added"] == 2
+    copy = tools.SHIPMENTS["SHP-1-9f3a2b"]
+    assert copy["seller_id"] == "seller_9f3a2b7c"
+    assert copy["mailing_date"] == "2026-12-25"                  # still 10 days before "today"
+    assert tools.check_eligibility("SHP-1-9f3a2b", "seller_9f3a2b7c")["days_left_to_file"] == 50
+
+
+def test_sample_data_only_fills_an_empty_account(monkeypatch):
+    sample(monkeypatch)
+    tools.add_sample_data("seller_9f3a2b7c")
+
+    assert tools.add_sample_data("seller_9f3a2b7c")["added"] == 0
+    assert tools.shipment_count("seller_9f3a2b7c") == 2
+
+
+def test_two_sellers_get_separate_copies(monkeypatch):
+    sample(monkeypatch)
+    tools.add_sample_data("seller_aaaaaa11")
+    tools.add_sample_data("seller_bbbbbb22")
+
+    assert tools.shipment_count("seller_aaaaaa11") == 2 and tools.shipment_count("seller_bbbbbb22") == 2
+
+
+def test_sample_data_comes_with_one_draft_and_leaves_the_rest(monkeypatch):
+    sample(monkeypatch)                                          # both sample shipments can be filed
+
+    result = tools.add_sample_data("seller_9f3a2b7c")
+    claims = tools._load_claims()
+
+    assert result["drafted"] in claims and len(claims) == 1
+    assert claims[result["drafted"]]["status"] == "pending_approval"
+    assert len(tools.draft_all_fileable("seller_9f3a2b7c")["drafted"]) == 1   # one left for the agent
