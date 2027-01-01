@@ -1,6 +1,6 @@
 import os
 import json
-from datetime import date
+from datetime import date, timedelta
 from dotenv import load_dotenv
 from rag import retrieve
 
@@ -360,3 +360,76 @@ def reject_claim(shipment_id, seller_id):
 if __name__ == "__main__":
     for r in check_all_problem_shipments("seller_b")["results"]:
         print(f"{r['shipment_id']}  {r.get('verdict', 'ERROR'):<11} {r.get('next_step') or r['error']}")
+
+
+# ---------- New accounts: sample data ----------
+SAMPLE_SELLER = "seller_b"           # the demo shipments a new account can copy
+SAMPLE_DATE = date(2026, 12, 25)     # the day the demo data was made for
+
+
+def seller_tag(seller_id):
+    """Short tag added to copied or uploaded shipment IDs, since an ID must be unique across all sellers."""
+    return seller_id.rsplit("_", 1)[-1][:6]
+
+
+def _sample_rows():
+    with open("data/shipments.json") as f:
+        return [s for s in json.load(f) if s["seller_id"] == SAMPLE_SELLER]
+
+
+def _shift(value, days):
+    try:
+        return (date.fromisoformat(value) + timedelta(days=days)).isoformat() if value else value
+    except ValueError:
+        return value                                # bad dates stay as they are, like in the seed data
+
+
+def _save_shipments(rows):
+    from decimal import Decimal
+    from db import SessionLocal, Shipment
+
+    def as_date(value):
+        try:
+            return date.fromisoformat(value) if value else None
+        except ValueError:
+            return None
+
+    with SessionLocal() as session:
+        for r in rows:
+            session.merge(Shipment(
+                shipment_id=r["shipment_id"], seller_id=r["seller_id"],
+                tracking_number=r.get("tracking_number"), carrier=r.get("carrier", "USPS"),
+                service=r["service"], mailing_date=as_date(r.get("mailing_date")),
+                status=r["status"], last_scan_date=as_date(r.get("last_scan_date")),
+                contents=r.get("contents"), category=r.get("category"),
+                declared_value=Decimal(str(r["declared_value"])), insured=r["insured"],
+                insurance_amount=Decimal(str(r.get("insurance_amount") or 0)),
+                destination_type=r.get("destination_type", "domestic"),
+                surface_only=r.get("surface_only", False), documents=r.get("documents") or {},
+                seller_note=r.get("seller_note"), existing_claim=r.get("existing_claim", False)))
+        session.commit()
+
+
+def add_sample_data(seller_id):
+    """Copies the demo shipments into an empty account, with dates moved so the deadlines
+    are as close as they were on the day the demo was made."""
+    if any(s["seller_id"] == seller_id for s in SHIPMENTS.values()):
+        return {"added": 0, "message": "This account already has shipments."}
+    days = (today() - SAMPLE_DATE).days
+    tag = seller_tag(seller_id)
+    rows = [{**s, "shipment_id": f"{s['shipment_id']}-{tag}", "seller_id": seller_id,
+             "mailing_date": _shift(s.get("mailing_date"), days),
+             "last_scan_date": _shift(s.get("last_scan_date"), days)} for s in _sample_rows()]
+    if USE_DB:
+        _save_shipments(rows)
+    SHIPMENTS.update({r["shipment_id"]: r for r in rows})   # the server keeps shipments in memory
+    # one draft ready to approve, so a new account sees the approval flow right away;
+    # the rest stay undrafted, so asking the agent to draft still has work to do
+    fileable = [r["shipment_id"] for r in check_all_problem_shipments(seller_id)["results"]
+                if r.get("verdict") == "FILE"]
+    drafted = draft_claim(fileable[0], seller_id)["claim"]["shipment_id"] if fileable else None
+    return {"added": len(rows), "drafted": drafted}
+
+
+def shipment_count(seller_id):
+    return sum(s["seller_id"] == seller_id for s in SHIPMENTS.values())

@@ -4,7 +4,8 @@ import { apiFetch } from "./api";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-export default function AskBox() {
+/** onAnswered lets the page reload its lists, since the agent may have drafted claims. */
+export default function AskBox({ onAnswered }: { onAnswered?: () => void }) {
   const { getToken } = useAuth();
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<string | null>(null);
@@ -22,6 +23,7 @@ export default function AskBox() {
         body: JSON.stringify({ question }),
       });
       setAnswer(data.answer);
+      onAnswered?.();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
     } finally {
@@ -48,9 +50,9 @@ export default function AskBox() {
       </form>
 
       {error && <p className="text-red-600">{error}</p>}
-        {answer && (
+      {answer && (
         <div className="rounded-lg border bg-white p-4 prose prose-sm max-w-none overflow-x-auto">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
+          <ReactMarkdown remarkPlugins={[remarkGfm]}>{answer}</ReactMarkdown>
         </div>
       )}
     </div>

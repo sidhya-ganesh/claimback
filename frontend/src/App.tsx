@@ -1,11 +1,40 @@
+import { useEffect, useState } from "react";
 import { Show, SignInButton, SignUpButton, UserButton, useAuth } from "@clerk/react";
+import { apiFetch } from "./api";
 import ShipmentList from "./ShipmentList";
 import ClaimList from "./ClaimList";
 import AskBox from "./AskBox";
+import Onboarding from "./Onboarding";
 
+/** Signed in: a new, empty account sees onboarding; everyone else sees their shipments. */
+function SignedInArea() {
+  const { getToken } = useAuth();
+  const [count, setCount] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);      // bumped after sample data is added
+  const [listsVersion, setListsVersion] = useState(0);   // bumped after each answer, so the lists refetch
 
-type Claim = { shipment_id: string; type: string; amount: number; status: string };
+  useEffect(() => {
+    apiFetch("/me", getToken)
+      .then((data) => setCount(data.shipment_count))
+      .catch((e) => setError(e.message));
+  }, [getToken, version]);
 
+  if (error) return <p className="text-red-600">{error}</p>;
+  if (count === null) return <p className="text-slate-500">Loading your account…</p>;
+  if (count === 0) return <Onboarding onDone={() => setVersion((v) => v + 1)} />;
+
+  return (
+    <div key={version} className="w-full flex flex-col items-center gap-6">
+      <h2 className="text-xl font-semibold text-slate-800">Ask ClaimBack</h2>
+      <AskBox onAnswered={() => setListsVersion((v) => v + 1)} />
+      <h2 className="text-xl font-semibold text-slate-800">Problem shipments</h2>
+      <ShipmentList key={`shipments-${listsVersion}`} />
+      <h2 className="text-xl font-semibold text-slate-800">Your claims</h2>
+      <ClaimList key={`claims-${listsVersion}`} />
+    </div>
+  );
+}
 
 export default function App() {
   return (
@@ -24,14 +53,9 @@ export default function App() {
         </div>
       </Show>
 
-       <Show when="signed-in">
+      <Show when="signed-in">
         <UserButton />
-        <h2 className="text-xl font-semibold text-slate-800">Ask ClaimBack</h2>
-        <AskBox />
-        <h2 className="text-xl font-semibold text-slate-800">Problem shipments</h2>
-        <ShipmentList />
-        <h2 className="text-xl font-semibold text-slate-800">Your claims</h2>
-        <ClaimList />
+        <SignedInArea />
       </Show>
     </div>
   );
