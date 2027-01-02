@@ -1,0 +1,10 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "RAILPACK"
+  },
+  "deploy": {
+    "startCommand": "alembic upgrade head && python -c \"import rag; print(rag.ensure_index(), 'rule sections indexed')\" && uvicorn api:app --host 0.0.0.0 --port $PORT",
+    "healthcheckPath": "/health"
+  }
+}

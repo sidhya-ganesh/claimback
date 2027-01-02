@@ -553,3 +553,42 @@ def import_shipments_csv(text, seller_id):
         _save_shipments(rows)
     SHIPMENTS.update({s["shipment_id"]: s for s in rows})
     return {"ok": True, "added": len(rows) - updated, "updated": updated}
+
+
+# ---------- Filing packet ----------
+USPS_CLAIMS_URL = "https://www.usps.com/help/claims.htm"
+PROBLEM_NAMES = {"lost": "Lost", "damaged": "Damaged", "missing_contents": "Missing contents"}
+
+
+def claim_packet(shipment_id, seller_id):
+    """What the seller needs to file an approved claim on USPS.com: the form's fields filled in,
+    the files to upload, and the deadline. ClaimBack never files anything itself."""
+    c = _load_claims().get(shipment_id)
+    s = SHIPMENTS.get(shipment_id)
+    if not c or not s or c["seller_id"] != seller_id:
+        return {"found": False, "message": f"No claim '{shipment_id}' for this seller."}
+
+    _, latest = _filing_window(s)
+    deadline = date.fromisoformat(s["mailing_date"]) + timedelta(days=latest)
+    documents = [{"document": "Proof of value, like a receipt or invoice", "rule": "3.2"},
+                 {"document": "Mailing receipt or label record", "rule": "3.1"}]
+    if s["status"] in {"damaged", "missing_contents"}:
+        documents.append({"document": "Photos of the box, the packaging and what arrived", "rule": "2.0"})
+    return {
+        "found": True,
+        "shipment_id": shipment_id,
+        "status": c["status"],
+        "fields": [
+            {"label": "Tracking or label number", "value": s.get("tracking_number")},
+            {"label": "Shipping date", "value": s["mailing_date"]},
+            {"label": "Service", "value": s["service"]},
+            {"label": "What was inside", "value": s.get("contents")},
+            {"label": "Problem", "value": PROBLEM_NAMES.get(s["status"], s["status"])},
+            {"label": "Value of the contents", "value": f"{s['declared_value']:.2f}"},
+            {"label": "Amount to claim", "value": f"{c['amount']:.2f}"},
+        ],
+        "documents": documents,
+        "deadline": deadline.isoformat(),
+        "days_left": (deadline - today()).days,
+        "file_url": USPS_CLAIMS_URL,
+    }

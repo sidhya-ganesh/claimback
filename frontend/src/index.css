@@ -1,2 +1,23 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
+
+/* Postal palette: cool paper, ink, USPS-style blue, and stamp red for deadlines */
+@theme {
+  --font-sans: "Public Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-paper: #eef2f6;
+  --color-ink: #1b2430;
+  --color-rule: #c9d3de;
+  --color-postal: #1e4e8c;
+  --color-postal-dark: #163b6b;
+  --color-stamp: #b42318;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-postal);
+  outline-offset: 2px;
+}
