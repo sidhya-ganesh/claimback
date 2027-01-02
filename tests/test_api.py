@@ -73,3 +73,11 @@ def test_ask_is_rate_limited(monkeypatch):
     codes = [client.post("/ask", headers=B, json={"question": "hi"}).status_code for _ in range(11)]
     assert codes[:10] == [200] * 10
     assert codes[10] == 429                        # the 11th request in a minute is blocked
+
+
+def test_upload_adds_shipments_for_the_signed_in_seller():
+    csv = ("shipment_id,service,mailing_date,status,declared_value,insured,insurance_amount\n"
+           "UP-1,Priority Mail,2026-12-01,lost,25,yes,25\n")
+    r = client.post("/shipments/upload", headers=B, json={"csv": csv})
+    assert r.json() == {"ok": True, "added": 1, "updated": 0}
+    assert tools.SHIPMENTS.pop("UP-1-b")["seller_id"] == "seller_b"      # seller_b's tag is "b"
