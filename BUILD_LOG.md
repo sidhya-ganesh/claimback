@@ -532,9 +532,50 @@ I also loosened one check on purpose. For "Is anything urgent?", the agent liste
 The last run passed all 45 checks. The pattern across all three bugs was the same one I keep relearning: every time the model did math or made a judgment the rules code should have made, it got it wrong. The fix was never a better prompt. It was handing the model the answer.
 ---
 
+## Day 12 (Jan 1): from "works on my laptop" to a product anyone can use
+
+I planned to just deploy today. Then I asked myself what a stranger would actually hit on the live site, and the answer was a dead end on the first click.
+
+### The light deploy
+My note classifier runs on PyTorch, which makes a server huge and slow to wake up. So production doesn't run it. Instead I label every note once, ahead of time, with the same DistilBERT-plus-LLM router the app uses, and save the labels. Production reads them, and only asks the LLM about a note it has never seen. Those LLM-only labels get a confidence of 0, so on their own they can never flag a "missed claim," which needs 95% confidence. I'd rather miss a flag than tell a seller they might have a claim based on a guess.
+
+The first version of this would have silently broken two features. If the model isn't installed, `classify_note` just returns nothing, so note warnings and missed claims would have quietly disappeared with no error. Checking what the code does when a dependency is missing, not just when it's there, caught it.
+
+### Anyone can sign up now
+Before today, anyone but me who signed in got "This account isn't linked to a seller yet." Now a first sign-in creates an empty seller account, and the database's unique rule on the Clerk user ID makes two racing requests share one account instead of making two.
+
+A new account can try sample data: the demo shipments get copied in with the dates shifted, so the deadlines are always as close as they were on the day I made the demo. Without that, anyone trying it in March would see every claim expired. It also comes with one draft ready to approve, so you see the approval flow right away, and leaves the rest for the agent to draft.
+
+Two things in my own code almost bit me here. Shipments load into memory once when the server starts, so new ones wouldn't show up until a restart. And shipment IDs are the primary key across every seller, so two sellers with an `SHP-1001` would collide. I tag copied and uploaded IDs with a short seller code (`SHP-1001-a3f9c1`) instead of redesigning the key, and everything that adds shipments also updates the in-memory copy.
+
+While testing sign-up I finally fixed the bug from Day 11's opening: the agent drafted claims, but the claims list didn't show them until a page refresh. It only loaded once. Now the lists reload after every answer.
+
+### CSV upload
+Sellers can upload their own shipments from a template. Every row gets checked before anything is saved, and the errors point at spreadsheet rows ("Row 3: mailing_date 'Dec 3' should look like 2026-12-03"). If any row is wrong, nothing is saved, so there's never a half-imported file. It's forgiving about small stuff like "Yes" vs "y", dollar signs, and the invisible character Excel puts at the start of files. Re-uploading an ID updates it.
+
+Notes get labeled once at upload and the label is saved on the shipment in the database. This matters because Serverless restarts the server every time it wakes up, so anything only kept in memory would get labeled over and over. It's the same pattern as the light deploy: classify when data comes in, not on every request.
+
+### What a "claim" actually is
+I realized I didn't know what a seller does with an approved claim. The answer was: nothing, because ClaimBack had no way to file it, and USPS doesn't offer a public way for apps to file claims either. Sellers file on USPS.com. So an approved claim now opens a filing packet: every field the USPS form asks for, filled in with a copy button, the files to upload (based on the same rules that made the verdict), the deadline, and a button to the form. ClaimBack never stores customer addresses, so the packet tells you to enter those on USPS's form.
+
+### A face-lift
+The shipment cards were showing `ASK_SELLER`, which is the same internal-wording leak I spent Day 11 fixing in the agent's replies. Now they have plain badges (Can file, Needs documents, Too early, Can't claim), and the days left is the biggest thing on each card, in red at 7 or fewer, because the deadline is what a seller needs most. The API still sends codes; one file on the frontend turns them into words, so every part of the page says the same thing. There are also suggested questions under the Ask box, because a recruiter won't know what to type, and a landing page that explains the product, how it's built, and how I know it works.
+
+### Deploying
+Two services on Railway (the API and the website), both set to sleep when idle so I'm not paying for nobody using it. The API's start command runs database migrations, builds the rules index, then starts, so production's tables are created and kept current on every deploy without me ever handling the production password.
+
+Two bugs on the way:
+- **Railway applies the repo's `railway.json` to every service.** My API start command would have made the website try to run database migrations. I moved the start command into the API's own settings.
+- **Production crashed building the rules index.** Without `transformers` in the production install, pip pulled a newer `tokenizers`, which removed a function ChromaDB calls. On my laptop, `transformers` had been quietly holding it back. Pinning it to the same range fixed it. Removing a dependency can change the versions of the ones you kept.
+
+The one known gap I'm keeping: the server's disk resets each time it wakes, so the first visit after a quiet spell takes about 25 seconds while it rebuilds the rules index. Fine for a demo.
+
+### What I took from it
+Almost every fix today came from one question: what does this look like to someone who isn't me? A new user hit a dead end, a seller didn't know what to do with an approved claim, a recruiter wouldn't know what to ask. None of those showed up in tests, because I wrote the tests from my own point of view.
+
+---
+
 ## Next
-- Deploy on Railway with Serverless turned on, after moving my laptop to Python 3.12
-- Production Neon migration and seed, the frontend online, and the production URL added to the allowed origins
-- README and a final pass on this log
-- Polish: empty and loading states, and mobile
-- Known gaps: the agent still says "I've drafted claims for every shipment" when one of them already existed (the eval only catches it when an ID is named), COD shipments (lost Express COD needs 15 days, not 7), and a military shipment imported without a destination type gets domestic dates
+- README, design docs (the decisions behind ClaimBack) and two postmortems
+- MoveMatch week: 10 real users, an eval set, and the fixes
+- Known gaps: the first visit after a quiet spell takes about 25 seconds (the rules index rebuilds); the agent still says "I've drafted claims for every shipment" when one already existed (the eval only catches it when an ID is named); COD shipments (lost Express COD needs 15 days, not 7); and a military shipment imported without a destination type gets domestic dates
