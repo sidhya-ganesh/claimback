@@ -1,3 +1,5 @@
+import csv
+import io
 import os
 import json
 from datetime import date, timedelta
@@ -23,12 +25,20 @@ def classify_note(text, use_llm=True):
         return {"label": None, "confidence": 0.0, "source": None, "error": type(e).__name__}
 
 
+def _note_label(s, use_llm=True):
+    """The label saved on the shipment at upload, or the classifier's answer for older rows."""
+    if s.get("note_label"):
+        return {"label": s["note_label"], "confidence": s.get("note_confidence") or 0.0,
+                "source": s.get("note_source")}
+    return classify_note((s.get("seller_note") or "").strip(), use_llm)
+
+
 def _note_check(s):
     """What the seller's note says, and a warning if it disagrees with the record."""
     note = (s.get("seller_note") or "").strip()
     if not note:
         return None
-    c = classify_note(note)
+    c = _note_label(s)
     if not c.get("label"):
         return None
     check = {"note_says": c["label"], "confidence": c["confidence"], "source": c["source"], "warning": None}
@@ -68,6 +78,7 @@ def _shipment_to_dict(row):
         "destination_type": row.destination_type, "surface_only": row.surface_only,
         "documents": row.documents or {}, "seller_note": row.seller_note,
         "existing_claim": row.existing_claim,
+        "note_label": row.note_label, "note_confidence": row.note_confidence, "note_source": row.note_source,
     }
 
 
@@ -226,7 +237,7 @@ def find_missed_claims(seller_id):
         note = (s.get("seller_note") or "").strip()
         if not note:
             continue
-        c = classify_note(note, use_llm=False)     # DistilBERT only, so a full scan can't hit rate limits
+        c = _note_label(s, use_llm=False)          # never the LLM, so a full scan can't hit rate limits
         if c.get("label") in STATUS_TO_NOTE.values() and c["confidence"] >= NOTE_TRUST:
             found.append({"shipment_id": s["shipment_id"], "status": s["status"],
                           "note_says": c["label"], "confidence": c["confidence"]})
@@ -406,7 +417,9 @@ def _save_shipments(rows):
                 insurance_amount=Decimal(str(r.get("insurance_amount") or 0)),
                 destination_type=r.get("destination_type", "domestic"),
                 surface_only=r.get("surface_only", False), documents=r.get("documents") or {},
-                seller_note=r.get("seller_note"), existing_claim=r.get("existing_claim", False)))
+                seller_note=r.get("seller_note"), existing_claim=r.get("existing_claim", False),
+                note_label=r.get("note_label"), note_confidence=r.get("note_confidence"),
+                note_source=r.get("note_source")))
         session.commit()
 
 
@@ -433,3 +446,110 @@ def add_sample_data(seller_id):
 
 def shipment_count(seller_id):
     return sum(s["seller_id"] == seller_id for s in SHIPMENTS.values())
+
+
+# ---------- CSV upload ----------
+MAX_UPLOAD_ROWS = 200        # notes the DistilBERT file doesn't know go to the LLM, and Groq's free tier is small
+STATUSES = {"delivered", "in_transit", "lost", "damaged", "missing_contents"}
+SERVICES = {"Priority Mail Express", "Priority Mail", "Registered Mail", "USPS Ground Advantage"}
+CATEGORIES = {"general", "fragile", "perishable", "collectible", "currency"}
+DESTINATIONS = {"domestic", "military"}
+DOCUMENTS = ["mailing_receipt", "proof_of_value", "packaging_kept", "photos"]
+REQUIRED = ["shipment_id", "service", "mailing_date", "status", "declared_value", "insured"]
+TEMPLATE_COLUMNS = (["shipment_id", "tracking_number", "service", "mailing_date", "status", "last_scan_date",
+                     "contents", "category", "declared_value", "insured", "insurance_amount",
+                     "destination_type"] + DOCUMENTS + ["claim_already_filed", "seller_note"])
+YES, NO = {"yes", "y", "true", "1"}, {"no", "n", "false", "0", ""}
+
+
+def _parse_row(raw, n, seller_id):
+    """One CSV row -> (shipment, errors). Row numbers match the spreadsheet: the header is row 1."""
+    row = {k.strip().lower(): (v or "").strip() for k, v in raw.items() if k}
+    errors = [f"Row {n}: {col} is empty." for col in REQUIRED if not row.get(col)]
+
+    def pick(col, allowed, default):
+        value = row.get(col) or default
+        match = {a.lower(): a for a in allowed}.get(value.lower())
+        if match is None and value:                 # an empty required column is reported once, above
+            errors.append(f"Row {n}: {col} '{value}' should be one of: {', '.join(sorted(allowed))}.")
+        return match
+
+    def when(col):
+        if not row.get(col):
+            return None
+        try:
+            return date.fromisoformat(row[col]).isoformat()
+        except ValueError:
+            errors.append(f"Row {n}: {col} '{row[col]}' should look like 2026-12-03.")
+
+    def money(col):
+        try:
+            value = float((row.get(col) or "0").replace("$", "").replace(",", ""))
+            if value < 0:
+                raise ValueError
+            return value
+        except ValueError:
+            errors.append(f"Row {n}: {col} '{row.get(col)}' should be a number, like 49.99.")
+
+    def yes_no(col):
+        value = (row.get(col) or "").lower()
+        if value not in YES | NO:
+            errors.append(f"Row {n}: {col} '{row.get(col)}' should be yes or no.")
+        return value in YES
+
+    their_id = row.get("shipment_id", "")
+    if len(their_id) > 25:
+        errors.append(f"Row {n}: shipment_id is longer than 25 characters.")
+    insured = yes_no("insured")
+    shipment = {
+        "shipment_id": f"{their_id}-{seller_tag(seller_id)}", "seller_id": seller_id,
+        "tracking_number": row.get("tracking_number") or None, "carrier": "USPS",
+        "service": pick("service", SERVICES, ""), "mailing_date": when("mailing_date"),
+        "status": pick("status", STATUSES, ""), "last_scan_date": when("last_scan_date"),
+        "contents": row.get("contents") or None, "category": pick("category", CATEGORIES, "general"),
+        "declared_value": money("declared_value"), "insured": insured,
+        "insurance_amount": money("insurance_amount") if insured else 0.0,
+        "destination_type": pick("destination_type", DESTINATIONS, "domestic"), "surface_only": False,
+        "documents": {d: yes_no(d) for d in DOCUMENTS},
+        "existing_claim": yes_no("claim_already_filed"), "seller_note": row.get("seller_note", ""),
+    }
+    if insured and not shipment["insurance_amount"]:
+        errors.append(f"Row {n}: insured is yes, so insurance_amount can't be empty or 0.")
+    return shipment, errors
+
+
+def import_shipments_csv(text, seller_id):
+    """Checks every row first. Any error -> nothing is saved and every error is listed, so the seller
+    fixes the file and uploads again. Re-uploading an ID updates that shipment."""
+    reader = csv.DictReader(io.StringIO(text.lstrip("\ufeff")))        # Excel adds a BOM at the start
+    headers = {h.strip().lower() for h in (reader.fieldnames or []) if h}
+    missing = [c for c in REQUIRED if c not in headers]
+    if missing:
+        return {"ok": False, "errors": [f"The file is missing these columns: {', '.join(missing)}. "
+                                        "Start from the template."]}
+    rows, errors, seen = [], [], set()
+    for n, raw in enumerate(reader, start=2):
+        if not any((v or "").strip() for v in raw.values() if isinstance(v, str)):
+            continue                                                  # skip blank lines
+        if len(rows) >= MAX_UPLOAD_ROWS:
+            return {"ok": False, "errors": [f"Upload at most {MAX_UPLOAD_ROWS} shipments at a time."]}
+        shipment, row_errors = _parse_row(raw, n, seller_id)
+        if shipment["shipment_id"] in seen:
+            row_errors.append(f"Row {n}: shipment_id appears more than once in this file.")
+        seen.add(shipment["shipment_id"])
+        errors += row_errors
+        rows.append(shipment)
+    if not rows and not errors:
+        return {"ok": False, "errors": ["The file has no shipments in it."]}
+    if errors:
+        return {"ok": False, "errors": errors}
+
+    for s in rows:                                  # label each note once, now, and keep the label
+        if s["seller_note"]:
+            c = classify_note(s["seller_note"])
+            s.update(note_label=c.get("label"), note_confidence=c.get("confidence"), note_source=c.get("source"))
+    updated = sum(s["shipment_id"] in SHIPMENTS for s in rows)
+    if USE_DB:
+        _save_shipments(rows)
+    SHIPMENTS.update({s["shipment_id"]: s for s in rows})
+    return {"ok": True, "added": len(rows) - updated, "updated": updated}

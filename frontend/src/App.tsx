@@ -5,6 +5,7 @@ import ShipmentList from "./ShipmentList";
 import ClaimList from "./ClaimList";
 import AskBox from "./AskBox";
 import Onboarding from "./Onboarding";
+import Upload from "./Upload";
 
 /** Signed in: a new, empty account sees onboarding; everyone else sees their shipments. */
 function SignedInArea() {
@@ -32,6 +33,12 @@ function SignedInArea() {
       <ShipmentList key={`shipments-${listsVersion}`} />
       <h2 className="text-xl font-semibold text-slate-800">Your claims</h2>
       <ClaimList key={`claims-${listsVersion}`} />
+      <details className="w-full max-w-md text-center">
+        <summary className="cursor-pointer text-slate-600">Upload more shipments</summary>
+        <div className="mt-3">
+          <Upload onDone={() => setListsVersion((v) => v + 1)} />
+        </div>
+      </details>
     </div>
   );
 }

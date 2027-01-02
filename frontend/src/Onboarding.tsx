@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useAuth } from "@clerk/react";
 import { apiFetch } from "./api";
+import Upload from "./Upload";
 
 /** Shown to a new account with no shipments yet. */
 export default function Onboarding({ onDone }: { onDone: () => void }) {
@@ -33,9 +34,7 @@ export default function Onboarding({ onDone }: { onDone: () => void }) {
       >
         {loading ? "Adding sample shipments…" : "Try sample data"}
       </button>
-      <button disabled className="px-5 py-2 rounded-lg border border-slate-300 text-slate-400">
-        Upload a CSV (coming next)
-      </button>
+      <Upload onDone={onDone} />
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );

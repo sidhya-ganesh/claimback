@@ -5,7 +5,7 @@ from decimal import Decimal
 from typing import Optional
 
 from dotenv import load_dotenv
-from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Numeric, String, Text,
+from sqlalchemy import (Boolean, Date, DateTime, Float, ForeignKey, Numeric, String, Text,
                         create_engine, func)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
@@ -47,6 +47,9 @@ class Shipment(Base):
     documents: Mapped[dict] = mapped_column(JSONB, default=dict)          # receipt, proof of value, etc.
     seller_note: Mapped[Optional[str]] = mapped_column(Text)
     existing_claim: Mapped[bool] = mapped_column(Boolean, default=False)
+    note_label: Mapped[Optional[str]] = mapped_column(String(32))          # labeled once, at upload
+    note_confidence: Mapped[Optional[float]] = mapped_column(Float)
+    note_source: Mapped[Optional[str]] = mapped_column(String(16))         # "distilbert" or "llm"
 
 
 class Claim(Base):

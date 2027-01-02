@@ -1,0 +1,3 @@
+shipment_id,tracking_number,service,mailing_date,status,last_scan_date,contents,category,declared_value,insured,insurance_amount,destination_type,mailing_receipt,proof_of_value,packaging_kept,photos,claim_already_filed,seller_note
+ORD-1001,9400100000000000000001,Priority Mail,2026-12-01,damaged,2026-12-04,Ceramic mug,fragile,45.00,yes,45.00,domestic,yes,yes,yes,no,no,Box arrived crushed and the mug was broken
+ORD-1002,9400100000000000000002,USPS Ground Advantage,2026-12-10,delivered,2026-12-13,Bracelet set,general,30.00,no,,domestic,yes,yes,no,no,no,Customer says one bracelet was missing

@@ -78,6 +78,10 @@ def current_seller(authorization: Optional[str] = Header(default=None),
     return x_seller_id
 
 
+class Upload(BaseModel):
+    csv: str = Field(min_length=1, max_length=300_000)      # about 200 rows, with room to spare
+
+
 class Question(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
 
@@ -96,6 +100,12 @@ def me(seller: str = Depends(current_seller)):
 @app.post("/sample-data")
 def sample_data(seller: str = Depends(current_seller)):
     return tools.add_sample_data(seller)
+
+
+@app.post("/shipments/upload")
+@limiter.limit("10/minute")                       # labeling notes can call the AI
+def upload_shipments(request: Request, body: Upload, seller: str = Depends(current_seller)):
+    return tools.import_shipments_csv(body.csv, seller)
 
 
 @app.get("/shipments/problems")

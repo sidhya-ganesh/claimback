@@ -495,3 +495,65 @@ def test_sample_data_comes_with_one_draft_and_leaves_the_rest(monkeypatch):
     assert result["drafted"] in claims and len(claims) == 1
     assert claims[result["drafted"]]["status"] == "pending_approval"
     assert len(tools.draft_all_fileable("seller_9f3a2b7c")["drafted"]) == 1   # one left for the agent
+
+
+HEADER = ("shipment_id,service,mailing_date,status,declared_value,insured,insurance_amount,"
+          "mailing_receipt,proof_of_value,packaging_kept,photos,seller_note\n")
+GOOD = "A-1,Priority Mail,2026-12-01,damaged,40,yes,40,yes,yes,yes,yes,box arrived crushed\n"
+
+
+def test_good_csv_is_saved_with_tagged_ids_and_can_be_checked():
+    result = tools.import_shipments_csv(HEADER + GOOD, "seller_9f3a2b7c")
+
+    assert result == {"ok": True, "added": 1, "updated": 0}
+    assert tools.check_eligibility("A-1-9f3a2b", "seller_9f3a2b7c")["verdict"] == "FILE"
+
+
+def test_any_bad_row_saves_nothing_and_lists_every_error():
+    bad = ("A-2,Priority Mail,Dec 3,damaged,forty,yes,40,yes,yes,yes,yes,\n"
+           "A-3,Carrier Pigeon,2026-12-01,,40,maybe,40,yes,yes,yes,yes,\n")
+
+    result = tools.import_shipments_csv(HEADER + GOOD + bad, "seller_9f3a2b7c")
+
+    assert result["ok"] is False and tools.shipment_count("seller_9f3a2b7c") == 0
+    text = " ".join(result["errors"])
+    for expected in ["Row 3: mailing_date 'Dec 3'", "Row 3: declared_value 'forty'",
+                     "Row 4: service 'Carrier Pigeon'", "Row 4: status is empty", "Row 4: insured 'maybe'"]:
+        assert expected in text
+
+
+def test_reuploading_an_id_updates_it():
+    tools.import_shipments_csv(HEADER + GOOD, "seller_9f3a2b7c")
+    result = tools.import_shipments_csv(HEADER + GOOD.replace("damaged", "lost"), "seller_9f3a2b7c")
+
+    assert result == {"ok": True, "added": 0, "updated": 1}
+    assert tools.SHIPMENTS["A-1-9f3a2b"]["status"] == "lost"
+
+
+def test_two_sellers_can_use_the_same_ids():
+    tools.import_shipments_csv(HEADER + GOOD, "seller_aaaaaa11")
+    tools.import_shipments_csv(HEADER + GOOD, "seller_bbbbbb22")
+
+    assert tools.shipment_count("seller_aaaaaa11") == 1 and tools.shipment_count("seller_bbbbbb22") == 1
+
+
+@pytest.mark.parametrize("text, message", [
+    ("shipment_id,status\nA-1,lost\n", "missing these columns"),
+    (HEADER, "no shipments"),
+    (HEADER + GOOD + GOOD, "appears more than once"),
+    (HEADER + GOOD * 201, "at most 200"),
+])
+def test_files_that_cant_be_imported(text, message):
+    result = tools.import_shipments_csv(text, "seller_9f3a2b7c")
+    assert result["ok"] is False and message in " ".join(result["errors"])
+
+
+def test_each_note_is_labeled_once_at_upload_and_kept(monkeypatch):
+    calls = []
+    monkeypatch.setattr(tools, "classify_note", lambda text, use_llm=True:
+                        calls.append(text) or {"label": "damaged", "confidence": 0.99, "source": "distilbert"})
+    tools.import_shipments_csv(HEADER + GOOD, "seller_9f3a2b7c")
+    tools.check_eligibility("A-1-9f3a2b", "seller_9f3a2b7c")           # reads the saved label
+
+    assert calls == ["box arrived crushed"]
+    assert tools.SHIPMENTS["A-1-9f3a2b"]["note_label"] == "damaged"
