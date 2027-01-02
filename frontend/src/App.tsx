@@ -99,68 +99,70 @@ function Landing() {
   );
 }
 
-function Box({ title, detail, strong }: { title: string; detail: string; strong?: boolean }) {
-  return (
-    <div className={`rounded border p-3 ${strong ? "border-postal bg-postal text-white" : "border-rule bg-white"}`}>
-      <p className="font-bold">{title}</p>
-      <p className={`mt-0.5 text-xs ${strong ? "text-blue-100" : "text-slate-600"}`}>{detail}</p>
-    </div>
-  );
-}
-
-const Arrow = () => <p className="text-center text-slate-400" aria-hidden="true">↓</p>;
-
-/** For anyone curious about the engineering: the design choice, the architecture, and the numbers. */
+/** For anyone curious about the engineering, in plain words: what happens to a shipment, and how we know it works. */
 function HowItsBuilt() {
+  const steps = [
+    {
+      title: "Your notes get read once",
+      body: "When shipments come in, a small model I trained on seller notes reads each one, like \"tracking says delivered but the box never came.\" It catches claims the tracking status hides. When it isn't sure, a larger AI takes a look.",
+    },
+    {
+      title: "The rules decide",
+      body: "Plain code, written from the USPS claims manual, checks every shipment: can you file, which papers are missing, how many days are left, and the most you can get back. Every answer points to the rule section it came from.",
+    },
+    {
+      title: "The AI explains",
+      body: "When you ask a question, an AI assistant looks up your shipments through that rules code and answers in plain English. It can't change a verdict, so it can't talk a shipment into being claimable.",
+    },
+    {
+      title: "You stay in charge",
+      body: "Drafts wait for your approval. Approved claims come with the USPS form filled in and a list of files to upload. Each seller only ever sees their own shipments.",
+    },
+  ];
+
   return (
     <section className="mt-20 border-t border-rule pt-10">
       <h2 className="text-2xl font-extrabold tracking-tight">How it's built</h2>
       <p className="mt-3 max-w-xl text-slate-700">
-        The model explains; the rules decide. An AI agent answers your questions and drafts claims, but every
-        verdict, deadline and payout comes from code that follows the USPS rules, so the model can't talk a
-        shipment into being claimable.
+        The AI explains; the rules decide. AI models are good at reading messy notes and answering questions, and
+        bad at following a long rulebook exactly. So each part does the job it's good at.
       </p>
 
-      <div className="mt-8 grid gap-2 sm:grid-cols-[1fr_auto_1fr] sm:items-start">
-        <div className="flex flex-col gap-2">
-          <Box title="Your browser" detail="React and Tailwind, with Clerk sign-in" />
-          <Arrow />
-          <Box title="API" detail="FastAPI: checks your sign-in, limits requests, keeps sellers' data apart" />
-          <Arrow />
-          <Box title="Agent" detail="An LLM on Groq that picks which tools to call for your question" />
-          <Arrow />
-          <Box title="Rules code" detail="Decides every verdict, deadline and payout" strong />
-          <Arrow />
-          <Box title="Postgres" detail="Shipments and claims, on Neon" />
-        </div>
-        <p className="hidden sm:block self-center text-slate-400" aria-hidden="true">←</p>
-        <div className="flex flex-col gap-2 sm:mt-[13.5rem]">
-          <Box title="USPS rules search" detail="The claim rules, split into sections and searched for citations" />
-          <Box
-            title="Note reader"
-            detail="A fine-tuned DistilBERT model labels each seller note once, at upload; unsure notes go to the LLM"
-          />
-        </div>
-      </div>
+      <ol className="mt-8 grid gap-6 sm:grid-cols-2">
+        {steps.map((s, i) => (
+          <li key={s.title} className="rounded border border-rule bg-white p-4">
+            <p className="font-bold">
+              {i + 1}. {s.title}
+            </p>
+            <p className="mt-1 text-sm text-slate-700">{s.body}</p>
+          </li>
+        ))}
+      </ol>
 
-      <dl className="mt-10 grid gap-6 sm:grid-cols-4">
+      <h3 className="mt-10 text-lg font-bold">How I know it works</h3>
+      <dl className="mt-4 grid gap-6 sm:grid-cols-4">
         <div>
-          <dt className="text-sm text-slate-600">Agent checks passing</dt>
           <dd className="text-3xl font-extrabold tabular-nums">45/45</dd>
+          <dt className="text-sm text-slate-600">checks passed in the test that grades the AI's real answers</dt>
         </div>
         <div>
-          <dt className="text-sm text-slate-600">Note reader accuracy (macro F1)</dt>
           <dd className="text-3xl font-extrabold tabular-nums">0.947</dd>
+          <dt className="text-sm text-slate-600">score for reading seller notes (F1, where 1 is perfect)</dt>
         </div>
         <div>
-          <dt className="text-sm text-slate-600">Notes that need the LLM</dt>
           <dd className="text-3xl font-extrabold tabular-nums">26%</dd>
+          <dt className="text-sm text-slate-600">of notes need the larger AI; the small model handles the rest</dt>
         </div>
         <div>
-          <dt className="text-sm text-slate-600">Cost per question</dt>
           <dd className="text-3xl font-extrabold tabular-nums">$0.0003</dd>
+          <dt className="text-sm text-slate-600">in AI costs per question</dt>
         </div>
       </dl>
+
+      <p className="mt-8 text-sm text-slate-600">
+        Built with React, FastAPI, Postgres, Groq, a fine-tuned DistilBERT model and Clerk, running on Railway, with
+        200+ automated tests.
+      </p>
     </section>
   );
 }
