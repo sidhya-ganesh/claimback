@@ -108,6 +108,14 @@ def upload_shipments(request: Request, body: Upload, seller: str = Depends(curre
     return tools.import_shipments_csv(body.csv, seller)
 
 
+@app.get("/claims/{shipment_id}/packet")
+def claim_packet(shipment_id: str, seller: str = Depends(current_seller)):
+    packet = tools.claim_packet(shipment_id, seller)
+    if not packet["found"]:
+        raise HTTPException(status_code=404, detail=packet["message"])
+    return packet
+
+
 @app.get("/shipments/problems")
 def problem_shipments(seller: str = Depends(current_seller)):
     return tools.check_all_problem_shipments(seller)

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@clerk/react";
 import { apiFetch } from "./api";
+import { BADGE, CLAIM_STATUSES, PROBLEMS } from "./labels";
+import Packet from "./Packet";
 
 type Claim = { shipment_id: string; type: string; amount: number; status: string };
 
@@ -9,6 +11,7 @@ export default function ClaimList() {
   const [claims, setClaims] = useState<Claim[] | null>(null);
   const [error, setError] = useState<string | null>(null);               // the whole list failed to load
   const [claimErrors, setClaimErrors] = useState<Record<string, string>>({}); // one claim's button failed
+  const [open, setOpen] = useState<string | null>(null);                  // the claim whose filing details show
 
   async function load() {
     const data = await apiFetch("/claims", getToken);
@@ -30,40 +33,61 @@ export default function ClaimList() {
     }
   }
 
-  if (error) return <p className="text-red-600">{error}</p>;
+  if (error) return <p className="text-stamp">{error}</p>;
   if (!claims) return <p className="text-slate-500">Loading your claims…</p>;
-  if (claims.length === 0) return <p className="text-slate-500">No claims yet.</p>;
+  if (claims.length === 0)
+    return <p className="text-slate-500">No claims yet. Ask ClaimBack to draft the ones you can file.</p>;
 
   return (
-    <ul className="w-full max-w-md divide-y rounded-lg border bg-white">
-      {claims.map((c) => (
-        <li key={c.shipment_id} className="p-3">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-medium">{c.shipment_id}</span>
-            <span>${c.amount.toFixed(2)}</span>
-            <span className="text-slate-500">{c.status}</span>
-            {c.status === "pending_approval" && (
-              <div className="flex gap-2">
-                <button
-                  onClick={() => decide(c.shipment_id, "approve")}
-                  className="px-3 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700"
-                >
-                  Approve
-                </button>
-                <button
-                  onClick={() => decide(c.shipment_id, "reject")}
-                  className="px-3 py-1 rounded-lg bg-red-600 text-white hover:bg-red-700"
-                >
-                  Reject
-                </button>
+    <ul className="divide-y divide-rule rounded border border-rule bg-white">
+      {claims.map((c) => {
+        const st = CLAIM_STATUSES[c.status] ?? { label: c.status, badge: "" };
+        return (
+          <li key={c.shipment_id} className="p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="font-bold">{c.shipment_id}</p>
+                <p className="text-sm text-slate-600">
+                  {PROBLEMS[c.type] ?? c.type}, <span className="tabular-nums">${c.amount.toFixed(2)}</span>
+                </p>
               </div>
+              {c.status === "pending_approval" ? (
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => decide(c.shipment_id, "approve")}
+                    className="rounded bg-postal px-3 py-1.5 text-sm font-semibold text-white hover:bg-postal-dark"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => decide(c.shipment_id, "reject")}
+                    className="rounded border border-rule bg-white px-3 py-1.5 text-sm font-semibold hover:bg-slate-50"
+                  >
+                    Reject
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-3">
+                  <span className={`${BADGE} ${st.badge}`}>{st.label}</span>
+                  {c.status === "approved" && (
+                    <button
+                      onClick={() => setOpen(open === c.shipment_id ? null : c.shipment_id)}
+                      aria-expanded={open === c.shipment_id}
+                      className="text-sm font-semibold text-postal hover:underline"
+                    >
+                      {open === c.shipment_id ? "Hide filing details" : "How to file"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+            {open === c.shipment_id && <Packet shipmentId={c.shipment_id} />}
+            {claimErrors[c.shipment_id] && (
+              <p className="mt-2 text-sm text-stamp">{claimErrors[c.shipment_id]}</p>
             )}
-          </div>
-          {claimErrors[c.shipment_id] && (
-            <p className="mt-1 text-sm text-red-600">{claimErrors[c.shipment_id]}</p>
-          )}
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }

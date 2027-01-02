@@ -33,7 +33,7 @@ export default function Upload({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-2 text-left">
-      <label className="px-5 py-2 rounded-lg border border-slate-300 text-center cursor-pointer hover:bg-slate-50">
+      <label className="rounded border border-rule bg-white px-5 py-2 text-center font-semibold cursor-pointer hover:bg-slate-50">
         {loading ? "Checking your file…" : "Upload a CSV"}
         <input
           type="file"
@@ -52,7 +52,7 @@ export default function Upload({ onDone }: { onDone: () => void }) {
       </a>
       {message && <p className="text-sm text-green-700">{message}</p>}
       {errors.length > 0 && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           <p className="font-medium">Nothing was saved. Fix these and upload again:</p>
           <ul className="list-disc ml-5 max-h-48 overflow-y-auto">
             {errors.map((err) => <li key={err}>{err}</li>)}

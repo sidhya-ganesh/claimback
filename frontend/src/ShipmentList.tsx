@@ -14,21 +14,19 @@ export default function ShipmentList() {
     apiFetch("/shipments/problems", getToken)
       .then((data) => {
         setShipments(data.results);
-        setMissed(data.possible_missed_claims ?? []);           // ?? [] in case it's missing
+        setMissed(data.possible_missed_claims ?? []);
       })
-      .catch((e) => {
-        setError(e.message);
-      });
+      .catch((e) => setError(e.message));
   }, [getToken]);
 
-  if (error) return <p className="text-red-600">{error}</p>;
-  if (shipments === null) return <p className="text-slate-500">Loading…</p>;
+  if (error) return <p className="text-stamp">{error}</p>;
+  if (shipments === null) return <p className="text-slate-500">Checking your shipments…</p>;
 
   return (
-    <div className="flex flex-col gap-3 w-full items-center">
+    <div className="flex flex-col gap-3">
       <MissedClaims items={missed} />
       {shipments.length === 0 ? (
-        <p className="text-slate-500">No problem shipments, nice!</p>
+        <p className="text-slate-500">No problem shipments right now.</p>
       ) : (
         shipments.map((s) => <ShipmentCard key={s.shipment_id} s={s} />)
       )}

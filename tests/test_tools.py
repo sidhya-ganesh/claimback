@@ -557,3 +557,31 @@ def test_each_note_is_labeled_once_at_upload_and_kept(monkeypatch):
 
     assert calls == ["box arrived crushed"]
     assert tools.SHIPMENTS["A-1-9f3a2b"]["note_label"] == "damaged"
+
+
+def approved_claim(status="damaged"):
+    add_shipments(make_shipment("TEST-1", days_ago=20, status=status))
+    tools.draft_claim("TEST-1", SELLER)
+    tools.approve_claim("TEST-1", SELLER)
+
+
+def test_packet_has_the_form_fields_the_files_and_the_deadline():
+    approved_claim()
+
+    p = tools.claim_packet("TEST-1", SELLER)
+
+    fields = {f["label"]: f["value"] for f in p["fields"]}
+    assert fields["Shipping date"] == "2026-12-05" and fields["Amount to claim"] == "40.00"
+    assert p["deadline"] == "2027-02-03" and p["days_left"] == 40          # damaged: 60 days from mailing
+    assert any("Photos" in d["document"] for d in p["documents"])
+    assert p["file_url"].startswith("https://www.usps.com/")
+
+
+def test_lost_packages_need_no_photos():
+    approved_claim(status="lost")
+    assert not any("Photos" in d["document"] for d in tools.claim_packet("TEST-1", SELLER)["documents"])
+
+
+def test_another_seller_cant_see_the_packet():
+    approved_claim()
+    assert tools.claim_packet("TEST-1", "seller_someone_else")["found"] is False
